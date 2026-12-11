@@ -123,12 +123,6 @@ npm run preview
 
 Python testleri pistin ayrılmasını, strateji değişikliklerini, öncelik güncellemelerini, kuyruk izlerini, metrikleri ve hash aramasını kapsar. Önizleme komutu da Python servisini başlatır. Uygulama yerel Python servisiyle çalıştırılır.
 
-## Teknik rapor ve sunum
-
-YZM0205 Veri Yapıları dönem projesi için hazırlanmıştır. Rapor ve sunumu hazırlayan ekip üyeleri için bölüm planı, maliyet tablosu, ölçüm yöntemi ve demo akışı içeren rehber aşağıdadır.
-
-[Teknik rapor ve sunum hazırlama rehberi](docs/SkyShift_Rapor_ve_Sunum_Rehberi.pdf)
-
 ## Görsel kaynaklar
 
 - A320 modeli, Andres Morfin / amvlab tarafından sağlanmıştır. [aircraft-models](https://github.com/amvlab/aircraft-models) deposundaki model [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamındadır. Dosya korunur, kaplama renkleri sahnede değiştirilir.
