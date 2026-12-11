@@ -4,6 +4,7 @@ import { buildAirfield } from "./airfield.js";
 import { buildTraffic } from "./traffic.js";
 import { buildSurroundings } from "./surroundings.js";
 import { buildCity } from "./city.js";
+import { createCockpit } from "./cockpit.js";
 
 const stage = document.querySelector(".airport");
 const viewport = stage.querySelector(".airport-viewport");
@@ -100,6 +101,7 @@ async function createScene() {
   let interactive = false;
   let zoomTarget;
   let reveal = !reducedMotion.matches;
+  const cockpit = createCockpit({ stage, camera, controls, traffic, reducedMotion, isInteractive: () => interactive });
 
   function goHome() {
     reveal = false;
@@ -124,10 +126,12 @@ async function createScene() {
     previousTime = now;
     if (interactive && !reducedMotion.matches) seconds += elapsed;
     traffic.update(seconds);
-    if (reveal && !reducedMotion.matches) openingCamera();
-    if (panElapsed !== null) updatePan(elapsed);
-    if (zoomTarget !== undefined) updateZoom(elapsed);
-    controls.update();
+    if (!cockpit.update(elapsed, seconds)) {
+      if (reveal && !reducedMotion.matches) openingCamera();
+      if (panElapsed !== null) updatePan(elapsed);
+      if (zoomTarget !== undefined) updateZoom(elapsed);
+      controls.update();
+    }
     renderer.render(world, camera);
     frame = requestAnimationFrame(draw);
   }
@@ -166,7 +170,7 @@ async function createScene() {
   }
 
   function goToGround(event) {
-    if (!interactive) return;
+    if (!interactive || cockpit.isActive()) return;
     const bounds = renderer.domElement.getBoundingClientRect();
     pointer.set(
       (event.clientX - bounds.left) / bounds.width * 2 - 1,
@@ -207,10 +211,27 @@ async function createScene() {
 
   controls.addEventListener("start", () => { reveal = false; panElapsed = null; });
   renderer.domElement.addEventListener("dblclick", goToGround);
-  renderer.domElement.addEventListener("wheel", (event) => {
-    if (!interactive || event.ctrlKey || event.deltaY === 0) return;
-    if (Number(getComputedStyle(viewport).opacity) < 0.98) return;
+  let press;
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.button === 0) press = { x: event.clientX, y: event.clientY };
+  });
+  renderer.domElement.addEventListener("pointercancel", () => { press = undefined; });
+  renderer.domElement.addEventListener("click", (event) => {
+    const origin = press;
+    press = undefined;
+    if (!interactive || cockpit.isActive() || !origin || event.detail !== 1) return;
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 6) return;
+    const aircraft = cockpit.pickAircraft(event, renderer.domElement);
+    if (!aircraft) return;
+    reveal = false;
+    panElapsed = null;
+    zoomTarget = undefined;
+    cockpit.enter(aircraft, seconds);
+  });
+  stage.addEventListener("wheel", (event) => {
+    if (!interactive || event.ctrlKey) return;
     event.preventDefault();
+    if (cockpit.isActive() || event.deltaY === 0 || Number(getComputedStyle(viewport).opacity) < 0.98) return;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1;
     zoom(Math.exp(THREE.MathUtils.clamp(event.deltaY * unit, -160, 160) * 0.00175));
   }, { passive: false });
@@ -218,14 +239,15 @@ async function createScene() {
   zoomIn.addEventListener("click", () => zoom(0.8));
   zoomOut.addEventListener("click", () => zoom(1.25));
   reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches) goHome();
+    if (reducedMotion.matches && !cockpit.isActive()) goHome();
   });
   document.addEventListener("visibilitychange", syncVisibility);
   new ResizeObserver(resize).observe(viewport);
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.25;
     interactive = entry.intersectionRatio >= 0.90;
-    controls.enabled = interactive;
+    if (!interactive) cockpit.leaveScene();
+    controls.enabled = interactive && !cockpit.isActive();
     stage.classList.toggle("airport-revealed", interactive);
     stage.classList.toggle("airport-interactive", interactive);
     syncVisibility();

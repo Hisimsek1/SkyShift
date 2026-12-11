@@ -1,0 +1,275 @@
+.cockpit {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  color: #e8eff8;
+  opacity: 0;
+  transition: opacity 320ms ease;
+  pointer-events: none;
+}
+
+.cockpit[hidden] { display: none; }
+.cockpit-visible .cockpit { opacity: 1; }
+.airport-in-cockpit .airport-hud { opacity: 0; visibility: hidden; }
+
+.cockpit-deck {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 177.69cqh);
+  height: max(100cqh, 56.28cqw);
+  transform: translate(calc(-50% + var(--look-x, 0%)), calc(-50% + var(--look-y, 0%))) scale(1.095);
+  container-type: inline-size;
+}
+
+.cockpit-interior {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cockpit-instrument {
+  position: absolute;
+  left: 46.27%;
+  width: 7.74%;
+  display: grid;
+  align-content: center;
+  gap: .26cqw;
+  padding: .46cqw .43cqw;
+  overflow: hidden;
+  border-radius: .21cqw;
+  background: radial-gradient(ellipse at 25% 8%, #132a27, #071216 74%);
+  color: #9fe3b7;
+  font-family: var(--mono);
+  box-shadow: inset 0 0 .5cqw #03090e;
+}
+
+.cockpit-attitude-display {
+  left: 22.7%;
+  top: 48.4%;
+  width: 6.85%;
+  height: 11.35%;
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  background: #091522;
+}
+
+.cockpit-heading-display {
+  left: 31.37%;
+  top: 48.4%;
+  width: 6.55%;
+  height: 11.35%;
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+  justify-items: stretch;
+  background: #091522;
+}
+
+.cockpit-avionics-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px;
+  margin: 0;
+  color: #b5d2e7;
+  font-size: clamp(7px, .62cqw, 12px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.cockpit-avionics-line strong {
+  color: #b5f3c8;
+  font-size: 1.32em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cockpit-attitude {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  border: 1px solid #9ecae37d;
+  border-radius: 46%;
+  background: #467fa3;
+}
+
+.cockpit-horizon {
+  position: absolute;
+  inset: -51% -23%;
+  transform: translateY(var(--pitch-offset, 0%)) rotate(var(--roll-angle, 0deg));
+  background:
+    linear-gradient(transparent 49.4%, #f0ece0 49.4% 50.6%, transparent 50.6%),
+    linear-gradient(#397ba6 50%, #826044 50%);
+}
+
+.cockpit-attitude-marker {
+  position: absolute;
+  inset: 48% 23% auto;
+  height: 1px;
+  background: linear-gradient(to right, #fbdd7b 37%, transparent 37% 63%, #fbdd7b 63%);
+}
+
+.cockpit-angles {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  margin: 0;
+  color: #b5d2e7;
+  font-size: clamp(7px, .59cqw, 10px);
+  line-height: 1.04;
+}
+
+.cockpit-angles dd {
+  margin: 2px 0 0;
+  color: #ebf6f9;
+  font-size: 1.15em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cockpit-compass {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(90%, 3.7cqw);
+  aspect-ratio: 1;
+  border: 1px solid #bad7e875;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.cockpit-compass-face {
+  position: absolute;
+  inset: 6%;
+  transform: rotate(var(--heading-angle, 0deg));
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 49%, #85dcb580 49% 51%, transparent 51%),
+    linear-gradient(transparent 49%, #b1cfdd55 49% 51%, transparent 51%),
+    radial-gradient(circle, #1b3545 0 61%, transparent 62%),
+    repeating-conic-gradient(#acd3e1 0deg 1.8deg, #263e50 1.8deg 15deg);
+}
+
+.cockpit-compass-face::after {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  right: 0;
+  color: #d5ebf4;
+  font-size: clamp(7px, .57cqw, 11px);
+  text-align: center;
+  content: "N";
+}
+
+.cockpit-fuel-display {
+  top: 47.8%;
+  height: 9.7%;
+}
+
+.cockpit-rank-display {
+  top: 59.05%;
+  height: 7.8%;
+}
+
+.cockpit-label,
+.cockpit-note {
+  margin: 0;
+  color: #b7c9c9;
+  font-size: clamp(8px, .66cqw, 13px);
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+.cockpit-flight {
+  color: #a5cbee;
+  font-size: clamp(9px, .85cqw, 17px);
+  line-height: 1;
+  letter-spacing: .055em;
+}
+
+.cockpit-reading {
+  margin: 0;
+  color: #9fe3b7;
+  font-size: clamp(13px, 1.48cqw, 31px);
+  line-height: .98;
+  white-space: nowrap;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cockpit-unit {
+  color: #aac5c8;
+  font-size: .56em;
+  letter-spacing: 0;
+}
+
+.cockpit-fuel-gauge {
+  display: block;
+  width: 100%;
+  height: clamp(4px, .38cqw, 7px);
+  accent-color: #8ae5af;
+}
+
+.cockpit-fuel-status,
+.cockpit-critical .cockpit-fuel { color: #ffc46c; }
+.cockpit-fuel-status { font-size: clamp(7px, .60cqw, 12px); }
+
+.airport-in-cockpit .airport-viewport canvas {
+  touch-action: none !important;
+}
+
+.cockpit-tools {
+  position: absolute;
+  top: clamp(12px, 3vh, 30px);
+  right: clamp(12px, 3vw, 38px);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.cockpit-look-hint {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: #0a1222b5;
+  font: 400 10px/1.3 var(--mono);
+}
+
+.cockpit-exit {
+  padding: 10px 14px;
+  border: 1px solid #8ea4bfaa;
+  border-radius: 5px;
+  color: inherit;
+  background: #0f1825ea;
+  font: 600 12px/1.4 var(--mono);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.cockpit-exit:hover { background: #293d51; }
+.cockpit-exit:focus-visible { outline: 2px solid #d3e9fc; outline-offset: 3px; }
+
+@media (max-aspect-ratio: 1/1) {
+  .cockpit-attitude-display,
+  .cockpit-heading-display {
+    top: 69%;
+    width: 7.25%;
+    height: 9%;
+    border: 1px solid #7090a277;
+    box-shadow: inset 0 0 .5cqw #03090e, 0 .3cqw .8cqw #02060a;
+  }
+  .cockpit-attitude-display { left: 38.15%; }
+  .cockpit-heading-display { left: 54.9%; }
+  .cockpit-compass { width: min(82%, 3.1cqw); }
+}
+
+@media (max-width: 550px) {
+  .cockpit-tools { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cockpit { transition: none; }
+}

@@ -7,6 +7,7 @@
   <title>SkyShift — Havalimanı Pist Simülatörü</title>
   <link rel="stylesheet" href="css/hero.css">
   <link rel="stylesheet" href="css/airport.css">
+  <link rel="stylesheet" href="css/cockpit.css">
   <script type="module" src="js/airport/airport.js"></script>
   <script type="module" src="js/hero.js" defer></script>
   <script type="module" src="js/scroll-flight.js" defer></script>
@@ -40,13 +41,51 @@
       <div class="airport">
         <div class="airport-viewport"></div>
         <p class="airport-status" role="status">3B pist yükleniyor…</p>
+        <section class="cockpit" aria-label="Uçak kokpiti" hidden inert>
+          <div class="cockpit-deck">
+            <img class="cockpit-interior" src="assets/cockpit/a320-interior.png" alt="" decoding="async" width="1672" height="941">
+            <div class="cockpit-instrument cockpit-attitude-display" aria-label="İrtifa ve uçuş tutumu">
+              <p class="cockpit-avionics-line"><span>ALT</span> <strong class="cockpit-altitude"></strong> <span>FT AGL</span></p>
+              <div class="cockpit-attitude" aria-hidden="true">
+                <div class="cockpit-horizon"></div>
+                <span class="cockpit-attitude-marker"></span>
+              </div>
+              <dl class="cockpit-angles">
+                <div><dt>PITCH</dt><dd class="cockpit-pitch"></dd></div>
+                <div><dt>ROLL</dt><dd class="cockpit-roll"></dd></div>
+              </dl>
+            </div>
+            <div class="cockpit-instrument cockpit-heading-display" aria-label="Uçuş başı">
+              <p class="cockpit-avionics-line">HDG <strong class="cockpit-heading"></strong></p>
+              <div class="cockpit-compass" aria-hidden="true">
+                <span class="cockpit-compass-face"></span>
+              </div>
+            </div>
+            <div class="cockpit-instrument cockpit-fuel-display">
+              <strong class="cockpit-flight"></strong>
+              <p class="cockpit-label">Kalan yakıt</p>
+              <p class="cockpit-reading"><span class="cockpit-fuel"></span> <span class="cockpit-unit">kg</span></p>
+              <meter class="cockpit-fuel-gauge" min="0" max="18700" low="2300" aria-label="Kalan yakıt"></meter>
+              <p class="cockpit-note cockpit-fuel-status" hidden>Yakıt kritik</p>
+            </div>
+            <div class="cockpit-instrument cockpit-rank-display">
+              <p class="cockpit-label">Pist sırası</p>
+              <p class="cockpit-reading"><span class="cockpit-rank"></span> <span class="cockpit-unit">/ 8</span></p>
+              <p class="cockpit-note">Demo senaryosu</p>
+            </div>
+          </div>
+          <div class="cockpit-tools">
+            <p class="cockpit-look-hint">Etrafa bakmak için sürükle</p>
+            <button class="cockpit-exit" type="button">Dış görünüme dön</button>
+          </div>
+        </section>
         <div class="airport-hud">
           <header class="airport-heading">
             <p class="airport-traffic"><span class="airport-count">8</span> uçak havada</p>
             <h2 class="airport-title" id="airport-title">Pist 09 / 27</h2>
           </header>
           <div class="airport-controls">
-            <p class="airport-desktop-tip">Sürükle: döndür · Tekerlek: yakınlaştır · Yere çift tıkla: git</p>
+            <p class="airport-desktop-tip">Sürükle: döndür · Yere çift tıkla: git · Uçağa tıkla: kokpit</p>
             <div class="airport-actions">
               <button class="airport-zoom-out" type="button" aria-label="Uzaklaş" disabled>−</button>
               <button class="airport-zoom-in" type="button" aria-label="Yakınlaş" disabled>+</button>
