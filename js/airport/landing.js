@@ -54,3 +54,27 @@ export function createLandingPath(schedule, sampleHolding, groundHeight) {
 
   return { sample, touchdownAt };
 }
+
+export function createTakeoffPath(schedule, gate, groundHeight) {
+  const { assignedAt, lineupAt, liftoffAt, clearAt } = schedule;
+  const startZ = -620;
+  const liftZ = 440;
+  const taxi = new THREE.CatmullRomCurve3([
+    [gate.x, gate.z], [166, gate.z], [115, gate.z - 48],
+    [115, -585], [110, -640], [76, -655], [29, -655], [5, -647], [0, startZ],
+  ].map(([x, z]) => new THREE.Vector3(x, groundHeight, z)));
+
+  function sample(time, output) {
+    if (time < lineupAt) {
+      return taxi.getPointAt(THREE.MathUtils.clamp((time - assignedAt) / (lineupAt - assignedAt), 0, 1), output);
+    }
+    if (time < liftoffAt) {
+      const progress = (time - lineupAt) / (liftoffAt - lineupAt);
+      return output.set(0, groundHeight, THREE.MathUtils.lerp(startZ, liftZ, progress ** 1.6));
+    }
+    const elapsed = time - liftoffAt;
+    return output.set(0, groundHeight + elapsed * 7, liftZ + elapsed * 92);
+  }
+
+  return { sample, liftoffAt, leaveAt: clearAt + 22 };
+}

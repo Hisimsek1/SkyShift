@@ -73,7 +73,7 @@ async function createScene() {
   const queue = createTrafficClient();
   queue.update(0);
   const traffic = await buildTraffic();
-  world.add(traffic.group, traffic.parked);
+  world.add(traffic.group);
   traffic.update(0);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -142,7 +142,7 @@ async function createScene() {
     previousTime = now;
     if (interactive && !reducedMotion.matches) seconds += elapsed;
     queue.update(seconds);
-    traffic.update(seconds, queue.getSnapshot()?.landings);
+    traffic.update(seconds, queue.getSnapshot()?.movements);
     if (!cockpit.update(elapsed) && !tower.update(elapsed)) {
       if (reveal && !reducedMotion.matches) openingCamera();
       if (panElapsed !== null) updatePan(elapsed);
@@ -225,7 +225,7 @@ async function createScene() {
   resetButton.disabled = zoomIn.disabled = zoomOut.disabled = towerButton.disabled = false;
   count.textContent = String(traffic.count);
   queue.subscribe(({ snapshot }) => {
-    if (snapshot) count.textContent = String(snapshot.flights.filter(flight => flight.status === "waiting" || flight.status === "approach").length);
+    if (snapshot) count.textContent = String(snapshot.flights.filter(flight => (flight.operation === "arrival" && (flight.status === "waiting" || flight.status === "approach")) || flight.status === "climbing").length);
   });
   message.hidden = true;
   stage.classList.add("airport-ready");

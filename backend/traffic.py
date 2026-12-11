@@ -20,10 +20,12 @@ class Flight:
     requested_at: int
     fuel_at_start: int
     burn: float
+    operation: str = "arrival"
 
     def at(self, time):
         return {
             "id": self.id,
+            "operation": self.operation,
             "fuelKg": round(max(0, self.fuel_at_start - time * self.burn), 1),
             "waitSeconds": time - self.requested_at,
             "emergency": self.id == "SS412" and EMERGENCY_START <= time < EMERGENCY_END,
@@ -39,6 +41,9 @@ FLIGHTS = (
     Flight("SS322", -31, 4430, 0.79),
     Flight("SS412", -22, 5670, 0.61),
     Flight("SS520", -9, 6150, 0.70),
+    Flight("SS601", -81, 7250, 0.22, "departure"),
+    Flight("SS602", -62, 7840, 0.22, "departure"),
+    Flight("SS603", -19, 6920, 0.22, "departure"),
 )
 REQUEST_TIMES = {flight.id: flight.requested_at for flight in FLIGHTS}
 
@@ -47,7 +52,7 @@ def priority(flight):
     requested_at = REQUEST_TIMES[flight["id"]]
     if flight["emergency"]:
         return (0, 0, requested_at)
-    if flight["fuelKg"] <= CRITICAL_FUEL:
+    if flight["operation"] == "arrival" and flight["fuelKg"] <= CRITICAL_FUEL:
         return (1, flight["fuelKg"], requested_at)
     return (2, 0, requested_at)
 
@@ -57,10 +62,16 @@ def reason(item, mode):
         return "Geliş sırası"
     if item["emergency"]:
         return "Acil durum"
-    return "Yakıt kritik" if item["fuelKg"] <= CRITICAL_FUEL else "Bekleme süresi"
+    return "Yakıt kritik" if item["operation"] == "arrival" and item["fuelKg"] <= CRITICAL_FUEL else "Bekleme süresi"
 
 
 def runway_phase(landing, time):
+    if landing["operation"] == "departure":
+        if time < landing["lineupAt"]:
+            return "taxiing"
+        if time < landing["liftoffAt"]:
+            return "takeoff_roll"
+        return "climbing" if time < landing["clearAt"] else "departed"
     if time < landing["touchdownAt"]:
         return "approach"
     if time < landing["rolloutAt"]:
@@ -79,7 +90,7 @@ def snapshot(time, mode, changes=()):
 
     def new_queue(strategy):
         queue = QUEUES[strategy](lambda flight_id: priority(states[flight_id]))
-        for flight in FLIGHTS:
+        for flight in sorted(FLIGHTS, key=lambda flight: flight.requested_at):
             if flight.id in pending:
                 queue.push(flight.id)
         return queue
@@ -108,15 +119,22 @@ def snapshot(time, mode, changes=()):
             flight_id = queue.pop()
             item = states[flight_id]
             pending.remove(flight_id)
-            touchdown = tick + APPROACH
-            rollout = touchdown + ROLLOUT
-            clear = rollout + EXIT
+            if item["operation"] == "departure":
+                lineup = tick + 27
+                liftoff = lineup + 18
+                clear = liftoff + 8
+                milestones = {"lineupAt": lineup, "liftoffAt": liftoff}
+            else:
+                touchdown = tick + APPROACH
+                rollout = touchdown + ROLLOUT
+                clear = rollout + EXIT
+                milestones = {"touchdownAt": touchdown, "rolloutAt": rollout}
             landings[flight_id] = {
                 "id": flight_id,
-                "slot": len(landings),
+                "operation": item["operation"],
+                "slot": sum(entry["operation"] == "arrival" for entry in landings.values()),
                 "assignedAt": tick,
-                "touchdownAt": touchdown,
-                "rolloutAt": rollout,
+                **milestones,
                 "clearAt": clear,
                 "reason": reason(item, mode),
             }
@@ -144,8 +162,8 @@ def snapshot(time, mode, changes=()):
         if landing is None:
             continue
         phase = runway_phase(landing, time)
-        if phase != "landed":
-            runway = {"busy": True, "flightId": flight.id, "phase": phase,
+        if phase not in {"landed", "departed"}:
+            runway = {"busy": True, "flightId": flight.id, "phase": phase, "operation": flight.operation,
                       "clearAt": landing["clearAt"]}
         item = flight.at(min(time, landing["clearAt"]))
         item["waitSeconds"] = landing["assignedAt"] - flight.requested_at
@@ -154,5 +172,5 @@ def snapshot(time, mode, changes=()):
 
     return {
         "mode": mode, "time": time, "order": order, "layout": queue.layout(),
-        "flights": order + movements, "runway": runway, "landings": list(landings.values()),
+        "flights": order + movements, "runway": runway, "movements": list(landings.values()),
     }

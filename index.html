@@ -63,7 +63,7 @@
               <div class="tower-table-wrap">
                 <table class="tower-table">
                   <thead>
-                    <tr><th scope="col">#</th><th scope="col">Uçuş</th><th scope="col">Yakıt (kg)</th><th scope="col">İrtifa (ft)</th><th scope="col">Bekleme</th><th scope="col">Durum / öncelik</th></tr>
+                    <tr><th scope="col">#</th><th scope="col">Uçuş</th><th scope="col">İşlem</th><th scope="col">Yakıt (kg)</th><th scope="col">İrtifa (ft)</th><th scope="col">Bekleme</th><th scope="col">Durum / öncelik</th></tr>
                   </thead>
                   <tbody class="tower-flights"></tbody>
                 </table>
@@ -86,6 +86,11 @@
                 <div class="tower-heap-nodes" aria-hidden="true"></div>
               </div>
               <ol class="tower-linear" hidden></ol>
+            </div>
+            <div class="tower-panel tower-radar">
+              <header class="tower-panel-head"><h3>Canlı radar</h3><span>Pist 09 / 27</span></header>
+              <canvas aria-label="Uçakların pist ve taksi yollarına göre canlı konumu" role="img"></canvas>
+              <div class="tower-radar-key"><span>İniş</span><span>Kalkış</span><span>Pisti kullanıyor</span></div>
             </div>
           </div>
         </section>

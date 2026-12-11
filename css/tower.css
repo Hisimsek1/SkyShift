@@ -75,9 +75,9 @@
 
 .tower-console {
   position: absolute;
-  inset: 52% clamp(12px, 3vw, 44px) clamp(9px, 2vh, 23px);
+  inset: 50% clamp(12px, 3vw, 44px) clamp(9px, 2vh, 23px);
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr) minmax(0, .92fr);
   gap: clamp(8px, 1.2vw, 16px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -95,7 +95,7 @@
   padding: clamp(8px, 1.35vw, 18px);
   border: 1px solid var(--tower-line);
   border-radius: 8px;
-  background: linear-gradient(160deg, #122b31f5, #08141bf7 76%);
+  background: linear-gradient(160deg, #15272ef5, #071118fc 80%);
   box-shadow: inset 0 0 18px #07161c99, 0 6px 22px #0008;
 }
 
@@ -263,6 +263,40 @@
 .tower-graph[hidden],
 .tower-linear[hidden] { display: none; }
 
+.tower-radar canvas {
+  display: block;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 135px;
+  margin-top: 8px;
+  border: 1px solid #294b58;
+  border-radius: 4px;
+}
+
+.tower-radar-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 10px;
+}
+.tower-radar-key span::before {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--contact);
+  content: "";
+}
+.tower-radar-key span:nth-child(1) { --contact: #8ad6e9; }
+.tower-radar-key span:nth-child(2) { --contact: #beaafa; }
+.tower-radar-key span:nth-child(3) { --contact: #ffce83; }
+
+@media (max-width: 1050px) {
+  .tower-console { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .tower-radar { grid-column: 1 / -1; min-height: 230px; }
+}
 @media (max-width: 730px) {
   .tower-console { inset: 34% 10px 10px; grid-template-columns: minmax(0, 1fr); align-content: start; }
   .tower-panel { min-height: 190px; }

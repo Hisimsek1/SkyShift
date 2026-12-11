@@ -84,7 +84,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       1 - (event.clientY - bounds.top) / bounds.height * 2,
     );
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(traffic.aircraft, true)[0];
+    const hit = raycaster.intersectObjects(traffic.aircraft.filter((aircraft) => aircraft.visible), true)[0];
     if (hit) {
       let object = hit.object;
       while (object && !roots.has(object)) object = object.parent;
@@ -98,6 +98,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       ? raycaster.ray.origin.distanceTo(groundPoint)
       : Infinity;
     for (const aircraft of traffic.aircraft) {
+      if (!aircraft.visible) continue;
       if (raycaster.ray.origin.distanceTo(aircraft.position) > groundDistance + 30) continue;
       projected.copy(aircraft.position).project(camera);
       if (projected.z < -1 || projected.z > 1) continue;
@@ -154,7 +155,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       rank.textContent = details.rank ?? "—";
       lastRank = details.rank;
     }
-    const status = { waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi" }[details.status];
+    const status = { waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi", taxiing: "Piste taksi", takeoff_roll: "Kalkış koşusu", climbing: "Tırmanıyor", departed: "Kalktı" }[details.status];
     if (runwayStatus.textContent !== status) runwayStatus.textContent = status;
     fuelStatus.hidden = !details.critical;
     panel.classList.toggle("cockpit-critical", details.critical);
@@ -196,7 +197,8 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
   }
 
   function finishExit(restoreFocus) {
-    selected.visible = true;
+    selected.userData.cockpitHidden = false;
+    selected.visible = !selected.userData.leftScene;
     selected = undefined;
     phase = "outside";
     camera.position.copy(outsidePosition);
@@ -220,7 +222,8 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       const progress = immediate ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, 0.8);
       camera.position.lerpVectors(fromPosition, outsidePosition, progress);
       camera.quaternion.slerpQuaternions(fromRotation, outsideRotation, progress);
-      selected.visible = progress >= 0.53;
+      selected.userData.cockpitHidden = progress < 0.53;
+      selected.visible = !selected.userData.cockpitHidden && !selected.userData.leftScene;
       if (progress === 1) finishExit(true);
       return true;
     }
@@ -239,6 +242,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
     camera.quaternion.slerpQuaternions(fromRotation, seatRotation, progress);
     if (progress > 0.67) stage.classList.add("cockpit-visible");
     if (progress > 0.76 && selected.visible) {
+      selected.userData.cockpitHidden = true;
       selected.visible = false;
       camera.near = 2;
       camera.updateProjectionMatrix();

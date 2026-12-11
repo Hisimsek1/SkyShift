@@ -1,13 +1,19 @@
 import * as THREE from "three";
+import { createRadar } from "./radar.js";
 
 const station = new THREE.Vector3(437, 43.9, 35);
 const stationView = new THREE.Vector3(-40, 6, -194);
+const operationLabel = { arrival: "İniş", departure: "Kalkış" };
 const style = new Intl.NumberFormat("tr-TR");
 const movementLabel = {
   approach: "Yaklaşmada",
   rollout: "Pistte",
   exiting: "Pisti boşaltıyor",
   landed: "İndi",
+  taxiing: "Piste taksi",
+  takeoff_roll: "Kalkış koşusu",
+  climbing: "Tırmanıyor",
+  departed: "Kalktı",
 };
 
 function part(parent, material, size, position) {
@@ -74,7 +80,7 @@ function towerDashboard(panel, queue, traffic) {
 
   function addRow(flightId) {
     const row = document.createElement("tr");
-    const cells = Array.from({ length: 6 }, (_, index) => {
+    const cells = Array.from({ length: 7 }, (_, index) => {
       const cell = document.createElement(index === 1 ? "th" : "td");
       if (index === 1) cell.scope = "row";
       row.append(cell);
@@ -174,11 +180,11 @@ function towerDashboard(panel, queue, traffic) {
       return;
     }
     const first = snapshot.order[0];
-    next.textContent = first ? first.id + " · " + first.reason : "Bekleyen uçuş yok";
+    next.textContent = first ? first.id + " · " + operationLabel[first.operation] + " · " + first.reason : "Bekleyen uçuş yok";
     runwayState.textContent = snapshot.runway.busy ? "Pist dolu" : "Pist boş";
     runwayState.classList.toggle("tower-runway-busy", snapshot.runway.busy);
     runwayFlight.textContent = snapshot.runway.busy
-      ? snapshot.runway.flightId + " · " + movementLabel[snapshot.runway.phase]
+      ? snapshot.runway.flightId + " · " + operationLabel[snapshot.runway.operation] + " · " + movementLabel[snapshot.runway.phase]
       : "Pist açık";
     stamp.textContent = style.format(snapshot.time) + " sn";
 
@@ -187,14 +193,15 @@ function towerDashboard(panel, queue, traffic) {
       const aircraft = altitudeById.get(flight.id);
       const altitude = Math.round((aircraft.userData.altitudeMeters ?? aircraft.position.y) * 3.28084);
       cells[0].textContent = flight.rank ?? "—";
-      cells[2].textContent = style.format(Math.round(flight.fuelKg));
-      cells[3].textContent = style.format(altitude);
-      cells[4].textContent = `${Math.floor(flight.waitSeconds / 60)}:${String(flight.waitSeconds % 60).padStart(2, "0")}`;
-      cells[5].textContent = movementLabel[flight.status] ?? flight.reason;
+      cells[2].textContent = operationLabel[flight.operation];
+      cells[3].textContent = style.format(Math.round(flight.fuelKg));
+      cells[4].textContent = style.format(altitude);
+      cells[5].textContent = `${Math.floor(flight.waitSeconds / 60)}:${String(flight.waitSeconds % 60).padStart(2, "0")}`;
+      cells[6].textContent = movementLabel[flight.status] ?? flight.reason;
       row.classList.toggle("tower-row-next", flight.rank === 1);
       row.classList.toggle("tower-row-runway", flight.id === snapshot.runway.flightId);
       row.classList.toggle("tower-row-alert", flight.emergency || flight.critical);
-      cells[2].classList.toggle("tower-fuel-critical", flight.critical);
+      cells[3].classList.toggle("tower-fuel-critical", flight.critical);
       emergency.hidden = !flight.emergency;
       if (body.children[index] !== row) body.insertBefore(row, body.children[index] ?? null);
     }
@@ -213,6 +220,7 @@ export function createTowerView({ stage, camera, controls, model, queue, traffic
   const marker = stage.querySelector(".tower-marker");
   const exit = panel.querySelector(".tower-exit");
   const showDashboard = towerDashboard(panel, queue, traffic);
+  const drawRadar = createRadar(panel.querySelector(".tower-radar canvas"), traffic.aircraft);
 
   const savedPosition = new THREE.Vector3();
   const savedTarget = new THREE.Vector3();
@@ -272,6 +280,7 @@ export function createTowerView({ stage, camera, controls, model, queue, traffic
 
   function update(delta) {
     if (phase === "outside") return false;
+    drawRadar(queue.getSnapshot(), performance.now());
     elapsed += delta;
     const entering = phase !== "exiting";
     const progress = phase === "inside" || reducedMotion.matches

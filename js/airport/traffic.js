@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gates } from "./apron.js";
-import { createLandingPath } from "./landing.js";
+import { createLandingPath, createTakeoffPath } from "./landing.js";
 
 const trailDuration = 3;
 const trailSamples = 22;
@@ -116,13 +116,6 @@ export async function buildTraffic() {
   orientedModel.rotation.y = -Math.PI / 2;
 
   const group = new THREE.Group();
-  const parked = new THREE.Group();
-  for (const { x, z } of gates.slice(0, 3)) {
-    const aircraft = orientedModel.clone();
-    aircraft.position.set(x, groundHeight, z);
-    aircraft.rotation.y = 0;
-    parked.add(aircraft);
-  }
   const trailPoint = new THREE.Vector3();
   const trailForward = new THREE.Vector3();
   const landingPrevious = new THREE.Vector3();
@@ -135,12 +128,13 @@ export async function buildTraffic() {
   const definitions = [
     { id: "SS101", curve: leadCurve(), phase: 0, speed: 73 },
     ...holdingRoutes.map((route) => ({ ...route, curve: holdingCurve(route) })),
+    ...gates.slice(0, 3).map((gate, index) => ({ id: "SS60" + (index + 1), gate })),
   ];
   const lightGeometry = new THREE.SphereGeometry(0.32, 6, 4);
   const port = new THREE.MeshBasicMaterial({ color: "#ff606c" });
   const starboard = new THREE.MeshBasicMaterial({ color: "#6dff99" });
 
-  const flights = definitions.map(({ id, curve, phase, speed }) => {
+  const flights = definitions.map(({ id, curve, phase, speed, gate }) => {
     const aircraft = new THREE.Group();
     aircraft.name = id;
     aircraft.add(orientedModel.clone());
@@ -151,7 +145,7 @@ export async function buildTraffic() {
     }
     const trail = createTrail(trailMaterial);
     group.add(aircraft, trail);
-    return { aircraft, curve, phase, speed, length: curve.getLength(), trail };
+    return { aircraft, curve, phase, speed, gate, length: curve?.getLength(), trail };
   });
 
   const flightMap = new Map(flights.map((flight) => [flight.aircraft.name, flight]));
@@ -159,27 +153,40 @@ export async function buildTraffic() {
     for (const schedule of landings) {
       const flight = flightMap.get(schedule.id);
       if (flight.landing) continue;
-      const { curve, phase, speed, length } = flight;
+      const { curve, phase, speed, length, gate } = flight;
+      if (gate) {
+        flight.landing = createTakeoffPath(schedule, gate, groundHeight);
+        continue;
+      }
       flight.landing = createLandingPath(schedule, (time, point, direction) => {
-        const progress = (phase + time * speed / length) % 1;
+        const progress = THREE.MathUtils.euclideanModulo(phase + time * speed / length, 1);
         if (direction) curve.getTangentAt(progress, direction);
         return curve.getPointAt(progress, point);
       }, groundHeight);
     }
 
-    for (const { aircraft, curve, phase, speed, length, trail, landing } of flights) {
+    for (const { aircraft, curve, phase, speed, length, trail, landing, gate } of flights) {
       if (landing) {
         landing.sample(seconds, aircraft.position);
         landing.sample(seconds - 0.08, landingPrevious);
         landing.sample(seconds + 0.08, landingNext);
         directions.subVectors(landingNext, landingPrevious);
-        const onGround = seconds >= landing.touchdownAt;
+        const onGround = gate ? seconds <= landing.liftoffAt : seconds >= landing.touchdownAt;
         if (directions.lengthSq() > 0.0001) {
           const yaw = Math.atan2(directions.x, directions.z);
           const pitch = onGround ? 0 : -Math.atan2(directions.y, Math.hypot(directions.x, directions.z));
           aircraft.rotation.set(pitch, yaw, 0, "YXZ");
         }
-        aircraft.userData.altitudeMeters = onGround ? 0 : aircraft.position.y;
+        aircraft.userData.altitudeMeters = onGround ? 0 : aircraft.position.y - groundHeight;
+        aircraft.userData.leftScene = landing.leaveAt !== undefined && seconds >= landing.leaveAt;
+        aircraft.visible = !aircraft.userData.leftScene && !aircraft.userData.cockpitHidden;
+        trail.visible = false;
+        continue;
+      }
+      if (gate) {
+        aircraft.position.set(gate.x, groundHeight, gate.z);
+        aircraft.rotation.y = -Math.PI / 2;
+        aircraft.userData.altitudeMeters = 0;
         trail.visible = false;
         continue;
       }
@@ -201,9 +208,8 @@ export async function buildTraffic() {
 
   return {
     group,
-    parked,
     lead: flights[0].aircraft,
-    count: flights.length,
+    count: holdingRoutes.length + 1,
     aircraft: flights.map((flight) => flight.aircraft),
     update,
   };
