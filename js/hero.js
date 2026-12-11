@@ -1,176 +1,169 @@
 (() => {
   "use strict";
 
-  const canvas = document.querySelector("#approach-scene");
-  const scene = canvas.closest(".hero-scene");
+  const canvas = document.querySelector("#runway-scene");
+  const scene = canvas.closest(".hero");
   const context = canvas.getContext("2d");
   if (!context) return;
 
-  const fullTurn = 2 * Math.PI;
-  const samples = 144;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const routes = [
-    { radius: 1.04, height: -0.22, angle: -0.4, stretch: 0.64, phase: 0.11, speed: 0.052 },
-    { radius: 1.26, height: 0.04, angle: 0.35, stretch: 0.65, phase: 0.67, speed: 0.044 },
-    { radius: 1.45, height: 0.38, angle: 0.95, stretch: 0.57, phase: 0.29, speed: 0.039 },
-    { radius: 1.63, height: 0.69, angle: -0.38, stretch: 0.64, phase: 0.90, speed: 0.034 },
-    { radius: 1.82, height: 0.97, angle: 0.35, stretch: 0.62, phase: 0.48, speed: 0.028 },
-  ];
-
+  const camera = { x: 0, y: 0, targetX: 0, targetY: 0 };
   let width = 0;
   let height = 0;
   let frame = 0;
-  let startTime = 0;
   let previousFrame = 0;
-  const camera = { x: 0, y: 0, targetX: 0, targetY: 0 };
+  let time = 0;
 
-  function routePoint(route, fraction, offset = 0) {
-    const angle = fraction * fullTurn;
-    const radius = route.radius + offset;
-    const x = radius * Math.cos(angle);
-    const z = radius * route.stretch * Math.sin(angle);
-    return {
-      x: x * Math.cos(route.angle) - z * Math.sin(route.angle),
-      y: route.height + 0.16 * Math.sin(angle * 2 + route.angle),
-      z: x * Math.sin(route.angle) + z * Math.cos(route.angle),
-    };
-  }
+  const runwayHalfWidth = 3;
+  const runwayLength = 140;
+  const groundLights = Array.from({ length: 86 }, (_, index) => ({
+    side: index % 2 ? 1 : -1,
+    distance: 15 + (index * 37) % 154,
+    offset: 4.2 + ((index * 59) % 158) / 10,
+    brightness: 0.18 + ((index * 43) % 53) / 100,
+  }));
 
-  function createProjection(time) {
-    const angle = -0.61 + 0.18 * Math.sin(time * 0.32) + camera.x * 0.42;
-    const tilt = 0.48 + 0.06 * Math.cos(time * 0.25) + camera.y * 0.17;
-    const scale = Math.min(width / 4.24, height / 2.93);
-    const cosAngle = Math.cos(angle);
-    const sinAngle = Math.sin(angle);
-    const cosTilt = Math.cos(tilt);
-    const sinTilt = Math.sin(tilt);
+  function createView() {
+    const span = Math.min(width * 0.19, height * 0.46);
+    const horizon = height * (0.56 - camera.y * 0.012);
+    const center = width * (0.5 - camera.x * 0.014);
 
-    return ({ x, y, z }) => {
-      const turnedX = x * cosAngle - z * sinAngle;
-      const turnedZ = x * sinAngle + z * cosAngle;
-      const depth = turnedZ * cosTilt + y * sinTilt;
-      const vertical = turnedZ * sinTilt - y * cosTilt;
-      const perspective = 5 / (5 - depth);
+    function project(x, distance, elevation = 0) {
+      const perspective = 1 / (1 + distance * 0.17);
       return {
-        x: width * 0.5 + turnedX * scale * perspective,
-        y: height * 0.56 + vertical * scale * perspective,
-        depth,
+        x: center + (x - camera.x * 0.44) * span * perspective,
+        y: horizon + (height * 0.58 - span * elevation) * perspective,
+        perspective,
       };
-    };
-  }
-
-  function drawLine(from, to, color, lineWidth = 1) {
-    context.beginPath();
-    context.moveTo(from.x, from.y);
-    context.lineTo(to.x, to.y);
-    context.strokeStyle = color;
-    context.lineWidth = lineWidth;
-    context.stroke();
-  }
-
-  function drawGround(project) {
-    const ground = (x, z) => project({ x, y: -0.43, z });
-    for (let step = -6; step <= 6; step += 1) {
-      const offset = step * 0.28;
-      drawLine(ground(-1.9, offset), ground(1.9, offset), "#dce8ec13");
-      drawLine(ground(offset, -1.5), ground(offset, 1.5), "#dce8ec13");
     }
 
-    const corners = [ground(-1.1, -0.15), ground(1.1, -0.15), ground(1.1, 0.15), ground(-1.1, 0.15)];
+    return { center, horizon, project };
+  }
+
+  function light(x, y, radius, color, brightness) {
+    context.globalAlpha = brightness;
+    const glow = context.createRadialGradient(x, y, 0, x, y, radius * 4);
+    glow.addColorStop(0, `rgba(${color}, .72)`);
+    glow.addColorStop(1, `rgba(${color}, 0)`);
+    context.fillStyle = glow;
+    context.fillRect(x - radius * 4, y - radius * 4, radius * 8, radius * 8);
+    context.fillStyle = `rgb(${color})`;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+  }
+
+  function drawAtmosphere({ center, horizon }) {
+    const sky = context.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, "#050913");
+    sky.addColorStop(0.63, "#0c1929");
+    sky.addColorStop(1, "#283747");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, width, horizon);
+
+    const fog = context.createRadialGradient(center, horizon, 0, center, horizon, width * 0.52);
+    fog.addColorStop(0, "#8697ab60");
+    fog.addColorStop(0.35, "#516b8450");
+    fog.addColorStop(1, "#14203200");
+    context.fillStyle = fog;
+    context.fillRect(0, 0, width, horizon);
+
+    const ground = context.createLinearGradient(0, horizon, 0, height);
+    ground.addColorStop(0, "#101926");
+    ground.addColorStop(1, "#05080e");
+    context.fillStyle = ground;
+    context.fillRect(0, horizon, width, height - horizon);
+
+    context.fillStyle = "#090f18";
+    context.beginPath();
+    context.moveTo(0, horizon + 2);
+    for (let x = 0; x <= width + 40; x += 40) {
+      const ridge = Math.sin((x + camera.x * 12) * 0.014) + Math.sin(x * 0.037) * 0.33;
+      context.lineTo(x, horizon - 4 - ridge * 3);
+    }
+    context.lineTo(width, horizon + 4);
+    context.closePath();
+    context.fill();
+  }
+
+  function surface(project, left, right, near, far, fill) {
+    const corners = [project(left, near), project(left, far), project(right, far), project(right, near)];
     context.beginPath();
     context.moveTo(corners[0].x, corners[0].y);
     for (const corner of corners.slice(1)) context.lineTo(corner.x, corner.y);
     context.closePath();
-    context.fillStyle = "#171c1d";
+    context.fillStyle = fill;
     context.fill();
-    context.strokeStyle = "#dce8ec85";
-    context.stroke();
-
-    for (let x = -0.75; x <= 0.8; x += 0.25) {
-      drawLine(ground(x, 0), ground(x + 0.1, 0), "#eef1ea9c");
-    }
-    for (const direction of [-1, 1]) {
-      for (let stripe = -2; stripe <= 2; stripe += 1) {
-        const z = stripe * 0.044;
-        drawLine(ground(direction * 0.94, z), ground(direction * 1.045, z), "#eef1eaba");
-      }
-      for (let light = -5; light <= 5; light += 1) {
-        const p = ground(light * 0.2, direction * 0.16);
-        context.fillStyle = "#b2c9dea8";
-        context.fillRect(p.x - 1, p.y - 1, 2, 2);
-      }
-    }
   }
 
-  function drawRoutes(project) {
-    for (const route of routes) {
-      for (const offset of [-0.073, -0.036, 0, 0.036, 0.073]) {
-        let previous = project(routePoint(route, 0, offset));
-        for (let sample = 1; sample <= samples; sample += 1) {
-          const next = project(routePoint(route, sample / samples, offset));
-          const depth = (next.depth + previous.depth) / 2;
-          const opacity = Math.max(0.07, 0.21 + depth * 0.10);
-          drawLine(previous, next, `rgba(214, 226, 225, ${offset ? opacity * 0.73 : opacity + 0.16})`);
-          if (offset === 0 && sample % 4 === 0) {
-            const left = project(routePoint(route, sample / samples, -0.073));
-            const right = project(routePoint(route, (sample + 2) / samples, 0.073));
-            drawLine(left, right, `rgba(214, 226, 225, ${opacity * 0.65})`);
-          }
-          previous = next;
-        }
+  function drawRunway({ horizon, project }) {
+    const asphalt = context.createLinearGradient(0, horizon, 0, height);
+    asphalt.addColorStop(0, "#1e2b39");
+    asphalt.addColorStop(0.35, "#141e29");
+    asphalt.addColorStop(1, "#10151d");
+    surface(project, -runwayHalfWidth, runwayHalfWidth, 0, runwayLength, asphalt);
+
+    for (const side of [-1, 1]) {
+      const edge = side * (runwayHalfWidth - 0.075);
+      surface(project, edge - 0.025, edge + 0.025, 0, runwayLength, "#a5b6c272");
+      for (let index = 0; index < 4; index += 1) {
+        const offset = side * (0.73 + index * 0.39);
+        surface(project, offset - 0.09, offset + 0.09, 2.6, 3.85, "#c3cedb85");
       }
+      for (let distance = runwayLength; distance >= 0; distance -= 3.5) {
+        const point = project(side * runwayHalfWidth, distance);
+        const color = distance < 95 ? "196, 221, 250" : "243, 190, 128";
+        light(point.x, point.y, 0.65 + point.perspective * 3.5, color, 0.87);
+      }
+    }
+
+    for (let distance = 0; distance < runwayLength - 4; distance += 4.8) {
+      surface(project, -0.047, 0.047, distance, distance + 1.8, "#d7e3efad");
     }
   }
 
-  function drawFlights(project, time) {
-    routes.forEach((route, index) => {
-      const progress = route.phase + time * route.speed;
-      const color = index === 2 ? "178, 201, 222" : "218, 235, 234";
-      let point = project(routePoint(route, progress - 0.036));
-      for (let i = 1; i <= 12; i += 1) {
-        const next = project(routePoint(route, progress - 0.036 * (1 - i / 12)));
-        drawLine(point, next, `rgba(${color}, ${i / 15})`, 1.4);
-        point = next;
-      }
+  function drawAirfield({ project, center, horizon }) {
+    for (const marker of groundLights) {
+      const point = project(marker.side * marker.offset, marker.distance);
+      light(point.x, point.y, 0.53 + 1.2 * point.perspective, "154, 196, 229", marker.brightness);
+    }
 
-      context.beginPath();
-      context.arc(point.x, point.y, 2.4, 0, fullTurn);
-      context.fillStyle = `rgb(${color})`;
-      context.shadowColor = context.fillStyle;
-      context.shadowBlur = 13;
-      context.fill();
-      context.shadowBlur = 0;
-    });
+    const approach = 0.5 - Math.cos(time * 0.27) * 0.5;
+    const flightX = center + width * (0.22 - approach * 0.17) - camera.x * 4;
+    const flightY = horizon - height * (0.115 - approach * 0.097);
+    light(flightX - 2, flightY, 0.8, "221, 235, 253", 0.8);
+    light(flightX + 2, flightY, 0.8, "221, 235, 253", 0.8);
   }
 
-  function render(time) {
+  function render() {
     if (!width || !height) return;
-    context.clearRect(0, 0, width, height);
-    const project = createProjection(time);
-    drawGround(project);
-    drawRoutes(project);
-    drawFlights(project, time);
+    const view = createView();
+    drawAtmosphere(view);
+    drawRunway(view);
+    drawAirfield(view);
   }
 
   function animate(now) {
-    if (!startTime) startTime = now;
-    const elapsed = previousFrame ? now - previousFrame : 0;
+    const elapsed = previousFrame ? Math.min(now - previousFrame, 50) : 0;
     previousFrame = now;
-    const blend = 1 - Math.exp(-elapsed / 140);
+    time += elapsed / 1000;
+    const blend = 1 - Math.exp(-elapsed / 165);
     camera.x += (camera.targetX - camera.x) * blend;
     camera.y += (camera.targetY - camera.y) * blend;
-    render((now - startTime) / 1000);
+    render();
     frame = requestAnimationFrame(animate);
   }
 
   function updatePlayback() {
     cancelAnimationFrame(frame);
-    startTime = 0;
     previousFrame = 0;
     if (document.hidden) return;
+
     if (reducedMotion.matches) {
       camera.x = camera.y = camera.targetX = camera.targetY = 0;
-      render(0);
+      time = 0;
+      render();
     } else {
       frame = requestAnimationFrame(animate);
     }
@@ -178,13 +171,13 @@
 
   new ResizeObserver(() => {
     const bounds = canvas.getBoundingClientRect();
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
     width = bounds.width;
     height = bounds.height;
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
-    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    if (reducedMotion.matches) render(0);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    render();
   }).observe(canvas);
 
   scene.addEventListener("pointermove", (event) => {

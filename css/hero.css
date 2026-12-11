@@ -1,147 +1,57 @@
 :root {
   color-scheme: dark;
-  --background: #090a0b;
-  --foreground: #efeee8;
-  --muted: #a4a6a4;
-  --signal: #b2c9de;
-  --signal-glow: #b2c9de80;
-  --line: #ffffff21;
-  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  background: #07101c;
+  color: #edf1f8;
   font-family: "Segoe UI", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
 
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-}
+body { margin: 0; }
 
 .hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: 36% 64%;
-  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: start;
   min-height: 100svh;
   overflow: hidden;
-  padding: 28px clamp(24px, 4vw, 68px) 44px;
+  padding: 18svh 16px 0;
+  background: linear-gradient(#050914, #142437 56%, #070c13 57%);
+  text-align: center;
 }
 
-.hero-header {
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  grid-column: 1 / -1;
-  padding-bottom: 21px;
-  border-bottom: 1px solid var(--line);
-}
-
-.wordmark {
-  font: 800 15px/1 var(--mono);
-  letter-spacing: .04em;
-}
-
-.wordmark span { color: var(--signal); }
-
-.hero-kicker,
-.scene-key {
-  font: 500 11px/1.5 var(--mono);
-  letter-spacing: .15em;
-  text-transform: uppercase;
-}
-
-.hero-copy {
-  z-index: 1;
-  align-self: center;
-  margin-block: 4rem;
-}
-
-.hero-kicker {
-  margin: 0 0 24px;
-  color: var(--signal);
-}
-
-h1 {
-  margin: 0 0 32px -0.045em;
-  font-family: Impact, "Arial Narrow", "Segoe UI", sans-serif;
-  font-size: clamp(6rem, 13vw, 16rem);
-  font-weight: 900;
-  line-height: .78;
-  letter-spacing: -.018em;
-}
-
-.hero-title-line { display: block; }
-.hero-title-line + .hero-title-line { margin-top: .10em; }
-
-.plane-letter {
-  display: inline-block;
-  width: .57em;
-  height: .79em;
-  margin-left: .056em;
-  vertical-align: -.01em;
-  background: currentColor;
-  /* The wings keep the top bar of the T; the fuselage forms its stem. */
-  clip-path: polygon(
-    50% 0, 58% 8%, 60% 13%, 100% 17%, 100% 33%, 61% 32%,
-    59% 77%, 74% 87%, 74% 94%, 57% 92%, 50% 100%,
-    43% 92%, 26% 94%, 26% 87%, 41% 77%, 39% 32%,
-    0 33%, 0 17%, 40% 13%, 42% 8%
-  );
-}
-
-.hero-description {
-  max-width: 28ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: clamp(1rem, 1.3vw, 1.25rem);
-  line-height: 1.55;
-}
-
-.hero-scene {
-  position: relative;
-  align-self: stretch;
-  min-height: 520px;
-  margin: 0 -3vw 0 -3vw;
-}
-
-.hero-scene canvas {
+#runway-scene {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: -1;
 }
 
-.scene-key {
-  position: absolute;
-  right: 5vw;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
+.hero-copy { position: relative; }
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(3.6rem, 11vw, 11rem);
+  font-weight: 600;
+  line-height: .98;
+  letter-spacing: -.085em;
+  white-space: nowrap;
+  text-shadow: 0 4px 48px #0409129c;
 }
 
-.scene-key span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 12px var(--signal-glow);
+.hero p {
+  margin: clamp(15px, 2.5vh, 28px) 0 0;
+  color: #becbdd;
+  font-size: clamp(.64rem, 1.25vw, .85rem);
+  font-weight: 500;
+  letter-spacing: .25em;
+  text-transform: uppercase;
 }
 
-@media (max-width: 760px) {
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    padding-block: 22px 24px;
-  }
-
-  .hero-copy { margin-block: 44px 0; }
-  h1 { font-size: clamp(4.8rem, 20vw, 8rem); margin-bottom: 22px; }
-  .hero-kicker { margin-bottom: 18px; }
-  .hero-scene { min-height: 300px; margin: -4px -24px 0; }
-  .scene-key { right: 24px; }
+@media (max-height: 430px) and (orientation: landscape) {
+  .hero { padding-top: 11svh; }
+  .hero h1 { font-size: clamp(3.4rem, 19svh, 6rem); }
 }
-
