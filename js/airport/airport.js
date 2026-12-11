@@ -255,7 +255,7 @@ async function createScene() {
   });
   stage.addEventListener("wheel", (event) => {
     if (!interactive || event.ctrlKey) return;
-    if (tower.isActive() && event.target.closest(".tower-console")) return;
+    if (tower.isActive() && event.target.closest(".tower-console, .benchmark-dialog")) return;
     event.preventDefault();
     if (cockpit.isActive() || tower.isActive() || event.deltaY === 0 || Number(getComputedStyle(viewport).opacity) < 0.98) return;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1;

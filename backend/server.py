@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from traffic import QUEUES, snapshot
+from benchmark import SIZES, benchmark
 
 
 def parse_changes(value):
@@ -27,6 +28,8 @@ def parse_changes(value):
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/benchmark":
+            return self.handle_benchmark(parse_qs(url.query))
         if url.path != "/api/traffic":
             return super().do_GET()
 
@@ -41,7 +44,20 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(400, "Invalid strategy or time")
             return
 
-        data = json.dumps(snapshot(time, mode, changes), ensure_ascii=False).encode("utf-8")
+        self.send_json(snapshot(time, mode, changes))
+
+    def handle_benchmark(self, query):
+        try:
+            size = int(query.get("size", ["0"])[0])
+            if size not in SIZES:
+                raise ValueError
+        except ValueError:
+            self.send_error(400, "Unsupported benchmark size")
+            return
+        self.send_json(benchmark(size))
+
+    def send_json(self, payload):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))

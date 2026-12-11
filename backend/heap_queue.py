@@ -1,11 +1,14 @@
+from operator import lt
+
 from hash_table import HashTable
 
 
 class IndexedHeap:
     """Array-backed binary min-heap with a flight-code index."""
 
-    def __init__(self, priority):
+    def __init__(self, priority, less=lt):
         self._priority = priority
+        self._compare = less
         self._items = []
         self._indices = HashTable()
 
@@ -20,7 +23,7 @@ class IndexedHeap:
         self._down(self._up(index))
 
     def _less(self, left, right):
-        return self._priority(self._items[left]) < self._priority(self._items[right])
+        return self._compare(self._priority(self._items[left]), self._priority(self._items[right]))
 
     def _swap(self, left, right):
         self._items[left], self._items[right] = self._items[right], self._items[left]
@@ -61,7 +64,7 @@ class IndexedHeap:
 
     def order(self):
         # Drain a copy: displaying the sequence must not modify the live heap.
-        clone = IndexedHeap(self._priority)
+        clone = IndexedHeap(self._priority, self._compare)
         clone._items = self.layout()
         for index, flight_id in enumerate(clone._items):
             clone._indices[flight_id] = index

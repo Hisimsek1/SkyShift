@@ -336,3 +336,45 @@
 @media (prefers-reduced-motion: reduce) {
   .tower, .tower-heap-node { transition: none; }
 }
+
+.tower-tools { display: flex; align-items: center; gap: 7px; }
+.tower-benchmark,
+.benchmark-dialog button,
+.benchmark-dialog select {
+  padding: 7px 9px;
+  border: 1px solid #7aa5b78c;
+  border-radius: 5px;
+  background: #12313a;
+  color: #edf7f6;
+  font: inherit;
+  pointer-events: auto;
+}
+.tower-benchmark,
+.benchmark-dialog button { cursor: pointer; }
+.tower-benchmark:focus-visible,
+.benchmark-dialog :is(button, select):focus-visible { outline: 2px solid #92dccd; outline-offset: 2px; }
+
+.benchmark-dialog {
+  width: min(610px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: clamp(13px, 2.5vw, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #648d9e;
+  border-radius: 9px;
+  background: #091b24;
+  color: #e5f1f4;
+  pointer-events: auto;
+  font: 500 12px/1.5 var(--mono);
+}
+.benchmark-dialog::backdrop { background: #030911bd; }
+.benchmark-dialog header,
+.benchmark-controls,
+.benchmark-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.benchmark-dialog header { justify-content: space-between; }
+.benchmark-dialog h3 { margin: 0; font-size: 1.4em; }
+.benchmark-dialog p { margin: 10px 0; color: #a9bfcd; }
+.benchmark-dialog .benchmark-status { color: #97dfcb; }
+.benchmark-status:empty { display: none; }
+.benchmark-table-wrap { overflow-x: auto; margin-top: 12px; }
+.benchmark-dialog button:disabled { opacity: .55; cursor: wait; }

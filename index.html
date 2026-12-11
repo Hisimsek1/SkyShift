@@ -46,8 +46,42 @@
           <img class="tower-interior" src="assets/tower/tower-interior.png" alt="" width="1672" height="941" decoding="async">
           <header class="tower-toolbar">
             <span class="tower-station">Kontrol kulesi · Pist 09 / 27</span>
-            <button class="tower-exit" type="button">Dış görünüme dön</button>
+            <div class="tower-tools">
+              <button class="tower-benchmark" type="button">Karşılaştır</button>
+              <button class="tower-exit" type="button">Dış görünüme dön</button>
+            </div>
           </header>
+          <dialog class="benchmark-dialog" aria-labelledby="benchmark-title">
+            <header>
+              <h3 id="benchmark-title">Heap ve sırasız dizi</h3>
+              <button class="benchmark-close" type="button">Kapat</button>
+            </header>
+            <p>Aynı uçuşlar eklenir, her beş talepten biri güncellenir ve tüm talepler öncelik sırasıyla çıkarılır.</p>
+            <form class="benchmark-controls">
+              <label>Uçuş sayısı
+                <select name="size">
+                  <option value="100">100</option>
+                  <option value="10000">10.000</option>
+                </select>
+              </label>
+              <button type="submit">Ölçümü çalıştır</button>
+            </form>
+            <p class="benchmark-status" role="status"></p>
+            <div class="benchmark-table-wrap">
+              <table class="tower-table">
+                <thead>
+                  <tr><th scope="col">Uçuş</th><th scope="col">Veri yapısı</th><th scope="col">Karşılaştırma</th><th scope="col">CPU süresi</th></tr>
+                </thead>
+                <tbody>
+                  <tr data-size="100" data-method="heap"><td>100</td><th scope="row">Heap</th><td>—</td><td>—</td></tr>
+                  <tr data-size="100" data-method="array"><td>100</td><th scope="row">Sırasız dizi</th><td>—</td><td>—</td></tr>
+                  <tr data-size="10000" data-method="heap"><td>10.000</td><th scope="row">Heap</th><td>—</td><td>—</td></tr>
+                  <tr data-size="10000" data-method="array"><td>10.000</td><th scope="row">Sırasız dizi</th><td>—</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>CPU süresi üç çalıştırmanın ortanca değeridir. Karşılaştırma sayısı ayrıca ölçülür.</p>
+          </dialog>
           <div class="tower-console">
             <div class="tower-panel">
               <header class="tower-panel-head">

@@ -1,8 +1,12 @@
+from operator import lt
+
+
 class ScanQueue:
     """Keep insertion order in memory; scan for each highest priority."""
 
-    def __init__(self, priority):
+    def __init__(self, priority, less=lt):
         self._priority = priority
+        self._compare = less
         self._items = []
 
     def push(self, flight_id):
@@ -13,16 +17,27 @@ class ScanQueue:
         return
 
     def pop(self):
-        index = min(range(len(self._items)), key=lambda pos: self._priority(self._items[pos]))
-        return self._items.pop(index)
+        items = self._items
+        priority = self._priority
+        less = self._compare
+        if less is lt:
+            best = min(items, key=priority)
+            items.remove(best)
+            return best
+
+        # Instrumented scans visit the same candidates in the same order.
+        best_index = 0
+        best_key = priority(items[0])
+        for index in range(1, len(items)):
+            key = priority(items[index])
+            if less(key, best_key):
+                best_index, best_key = index, key
+        return items.pop(best_index)
 
     def layout(self):
         return self._items.copy()
 
     def order(self):
-        items = self.layout()
-        ranked = []
-        while items:
-            index = min(range(len(items)), key=lambda position: self._priority(items[position]))
-            ranked.append(items.pop(index))
-        return ranked
+        clone = ScanQueue(self._priority, self._compare)
+        clone._items = self.layout()
+        return [clone.pop() for _ in self._items]

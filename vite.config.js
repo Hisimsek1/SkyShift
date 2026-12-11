@@ -23,7 +23,9 @@ function attachTraffic(server) {
   child.stderr.on("data", (chunk) => server.config.logger.error(String(chunk).trim()));
   server.httpServer?.once("close", () => child.kill());
 
-  server.middlewares.use("/api/traffic", async (request, response) => {
+  server.middlewares.use(async (request, response, next) => {
+    const path = new URL(request.url, "http://localhost").pathname;
+    if (path !== "/api/traffic" && path !== "/api/benchmark") return next();
     if (request.method !== "GET") {
       response.writeHead(405, { Allow: "GET" }).end();
       return;
@@ -32,7 +34,7 @@ function attachTraffic(server) {
       await ready;
       if (failure || !backend) throw new Error(failure);
       const query = new URL(request.originalUrl ?? request.url, backend).search;
-      const result = await fetch(backend + "/api/traffic" + query);
+      const result = await fetch(backend + path + query);
       response.writeHead(result.status, {
         "Content-Type": result.headers.get("Content-Type") ?? "application/json",
         "Cache-Control": "no-store",

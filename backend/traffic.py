@@ -49,7 +49,10 @@ REQUEST_TIMES = {flight.id: flight.requested_at for flight in FLIGHTS}
 
 
 def priority(flight):
-    requested_at = REQUEST_TIMES[flight["id"]]
+    return priority_key(flight, REQUEST_TIMES[flight["id"]])
+
+
+def priority_key(flight, requested_at):
     if flight["emergency"]:
         return (0, 0, requested_at)
     if flight["operation"] == "arrival" and flight["fuelKg"] <= CRITICAL_FUEL:
