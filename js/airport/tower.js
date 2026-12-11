@@ -5,6 +5,12 @@ const station = new THREE.Vector3(437, 43.9, 35);
 const stationView = new THREE.Vector3(-40, 6, -194);
 const operationLabel = { arrival: "İniş", departure: "Kalkış" };
 const style = new Intl.NumberFormat("tr-TR");
+const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
+
+function duration(seconds) {
+  const rounded = Math.round(seconds);
+  return Math.floor(rounded / 60) + ":" + String(rounded % 60).padStart(2, "0");
+}
 const movementLabel = {
   approach: "Yaklaşmada",
   rollout: "Pistte",
@@ -66,6 +72,8 @@ function towerDashboard(panel, queue, traffic) {
   const body = panel.querySelector(".tower-flights");
   const next = panel.querySelector(".tower-next");
   const stamp = panel.querySelector(".tower-stamp");
+  const averageWait = panel.querySelector(".tower-average-wait");
+  const utilization = panel.querySelector(".tower-utilization");
   const runwayState = panel.querySelector(".tower-runway-state");
   const runwayFlight = panel.querySelector(".tower-runway-flight");
   const graphCanvas = graph.querySelector("canvas");
@@ -172,6 +180,7 @@ function towerDashboard(panel, queue, traffic) {
     status.hidden = Boolean(snapshot) && !error;
     status.textContent = error ? "Python motoruna ulaşılamadı. Bağlantı yeniden deneniyor." : "Pist sırası yükleniyor…";
     if (!snapshot) {
+      averageWait.textContent = utilization.textContent = "—";
       next.textContent = "—";
       stamp.textContent = "";
       body.replaceChildren();
@@ -187,6 +196,9 @@ function towerDashboard(panel, queue, traffic) {
       ? snapshot.runway.flightId + " · " + operationLabel[snapshot.runway.operation] + " · " + movementLabel[snapshot.runway.phase]
       : "Pist açık";
     stamp.textContent = style.format(snapshot.time) + " sn";
+    const metrics = snapshot.metrics;
+    averageWait.textContent = metrics?.averageWaitSeconds == null ? "—" : duration(metrics.averageWaitSeconds);
+    utilization.textContent = metrics ? percent.format(metrics.runwayUtilization) : "—";
 
     for (const [index, flight] of snapshot.flights.entries()) {
       const { row, cells, emergency } = rows.get(flight.id) ?? addRow(flight.id);
@@ -196,7 +208,7 @@ function towerDashboard(panel, queue, traffic) {
       cells[2].textContent = operationLabel[flight.operation];
       cells[3].textContent = style.format(Math.round(flight.fuelKg));
       cells[4].textContent = style.format(altitude);
-      cells[5].textContent = `${Math.floor(flight.waitSeconds / 60)}:${String(flight.waitSeconds % 60).padStart(2, "0")}`;
+      cells[5].textContent = duration(flight.waitSeconds);
       cells[6].textContent = movementLabel[flight.status] ?? flight.reason;
       row.classList.toggle("tower-row-next", flight.rank === 1);
       row.classList.toggle("tower-row-runway", flight.id === snapshot.runway.flightId);

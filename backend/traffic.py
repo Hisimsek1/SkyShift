@@ -170,7 +170,17 @@ def snapshot(time, mode, changes=()):
         movements.append(dict(item, rank=None, critical=item["fuelKg"] <= CRITICAL_FUEL,
                               reason=landing["reason"], status=phase))
 
+    wait_total = sum(flight["waitSeconds"] for flight in movements)
+    reserved_seconds = sum(
+        min(time, movement["clearAt"]) - movement["assignedAt"]
+        for movement in landings.values()
+    )
+    metrics = {
+        "averageWaitSeconds": wait_total / len(movements) if movements else None,
+        "runwayUtilization": reserved_seconds / time if time else 0,
+    }
     return {
+        "metrics": metrics,
         "mode": mode, "time": time, "order": order, "layout": queue.layout(),
         "flights": order + movements, "runway": runway, "movements": list(landings.values()),
     }

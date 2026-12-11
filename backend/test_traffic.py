@@ -68,6 +68,17 @@ class TrafficTests(unittest.TestCase):
         self.assertEqual(snapshot(52, "heap")["layout"][0], "SS412")
         self.assertEqual(snapshot(106, "heap")["layout"][0], "SS306")
 
+    def test_metrics_use_granted_clearances_and_elapsed_reservations(self):
+        self.assertEqual(snapshot(0, "heap")["metrics"], {
+            "averageWaitSeconds": None, "runwayUtilization": 0,
+        })
+        self.assertEqual(snapshot(35, "heap")["metrics"]["averageWaitSeconds"], 57)
+        self.assertAlmostEqual(snapshot(35, "heap")["metrics"]["runwayUtilization"], 27 / 35)
+        changes = ((16, "fifo"),)
+        self.assertAlmostEqual(snapshot(65, "heap", changes)["metrics"]["runwayUtilization"], 54 / 65)
+        self.assertEqual(snapshot(65, "heap", changes)["metrics"]["averageWaitSeconds"], (57 + 152) / 2)
+        self.assertAlmostEqual(snapshot(150, "heap", changes)["metrics"]["runwayUtilization"], 136 / 150)
+
     def test_scenario_lands_each_aircraft_once(self):
         finished = snapshot(10000, "heap")
         self.assertFalse(finished["runway"]["busy"])

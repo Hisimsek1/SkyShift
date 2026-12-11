@@ -151,6 +151,34 @@
   color: var(--tower-accent);
 }
 
+.tower-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 7px;
+}
+
+.tower-metrics div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 7px;
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid var(--tower-line);
+  border-radius: 4px;
+  background: #15323a;
+}
+
+.tower-metrics dt { color: var(--tower-muted); }
+.tower-metrics dd {
+  margin: 0;
+  color: var(--tower-accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .tower-table-wrap {
   flex: 1 1 auto;
   min-height: 0;
