@@ -4,8 +4,6 @@ import { gates } from "./apron.js";
 
 const trailDuration = 3;
 const trailSamples = 22;
-const startingFuel = [3840, 3320, 4960, 2180, 4430, 2390, 5670, 6150];
-const criticalFuel = 2300;
 
 const holdingRoutes = [
   { id: "SS201", x: -270, z: -190, altitude: 115, width: 190, length: 625, phase: 0.05, speed: 78 },
@@ -169,17 +167,6 @@ export async function buildTraffic() {
     }
   }
 
-  function detailsFor(id, seconds) {
-    const order = flights.map(({ aircraft }, index) => {
-      const fuelKg = Math.max(0, startingFuel[index] - seconds * (0.61 + index % 3 * 0.09));
-      return { id: aircraft.name, fuelKg, critical: fuelKg < criticalFuel, index };
-    });
-    order.sort((a, b) => Number(b.critical) - Number(a.critical)
-      || (a.critical && b.critical ? a.fuelKg - b.fuelKg : a.index - b.index));
-    const position = order.findIndex((flight) => flight.id === id);
-    return { ...order[position], rank: position + 1 };
-  }
-
   return {
     group,
     parked,
@@ -187,6 +174,5 @@ export async function buildTraffic() {
     count: flights.length,
     aircraft: flights.map((flight) => flight.aircraft),
     update,
-    detailsFor,
   };
 }

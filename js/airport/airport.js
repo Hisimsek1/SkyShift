@@ -5,6 +5,8 @@ import { buildTraffic } from "./traffic.js";
 import { buildSurroundings } from "./surroundings.js";
 import { buildCity } from "./city.js";
 import { createCockpit } from "./cockpit.js";
+import { createTrafficClient } from "./traffic-client.js";
+import { buildTower, createTowerView } from "./tower.js";
 
 const stage = document.querySelector(".airport");
 const viewport = stage.querySelector(".airport-viewport");
@@ -13,6 +15,7 @@ const count = stage.querySelector(".airport-count");
 const resetButton = stage.querySelector(".airport-reset");
 const zoomOut = stage.querySelector(".airport-zoom-out");
 const zoomIn = stage.querySelector(".airport-zoom-in");
+const towerButton = stage.querySelector(".airport-tower");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const cameraHome = new THREE.Vector3(685, 455, -1020);
@@ -65,6 +68,10 @@ async function createScene() {
   renderer.toneMappingExposure = 1.08;
 
   setupWorld(world);
+  const towerModel = buildTower();
+  world.add(towerModel.group);
+  const queue = createTrafficClient();
+  queue.update(0);
   const traffic = await buildTraffic();
   world.add(traffic.group, traffic.parked);
   traffic.update(0);
@@ -101,7 +108,16 @@ async function createScene() {
   let interactive = false;
   let zoomTarget;
   let reveal = !reducedMotion.matches;
-  const cockpit = createCockpit({ stage, camera, controls, traffic, reducedMotion, isInteractive: () => interactive });
+  const cockpit = createCockpit({ stage, camera, controls, traffic, queue, reducedMotion, isInteractive: () => interactive });
+  const tower = createTowerView({
+    stage, camera, controls, model: towerModel, queue, traffic, reducedMotion,
+    isInteractive: () => interactive && !cockpit.isActive(),
+    stopMotion() {
+      reveal = false;
+      panElapsed = null;
+      zoomTarget = undefined;
+    },
+  });
 
   function goHome() {
     reveal = false;
@@ -126,13 +142,15 @@ async function createScene() {
     previousTime = now;
     if (interactive && !reducedMotion.matches) seconds += elapsed;
     traffic.update(seconds);
-    if (!cockpit.update(elapsed, seconds)) {
+    queue.update(seconds);
+    if (!cockpit.update(elapsed) && !tower.update(elapsed)) {
       if (reveal && !reducedMotion.matches) openingCamera();
       if (panElapsed !== null) updatePan(elapsed);
       if (zoomTarget !== undefined) updateZoom(elapsed);
       controls.update();
     }
     renderer.render(world, camera);
+    tower.updateMarker();
     frame = requestAnimationFrame(draw);
   }
 
@@ -170,7 +188,7 @@ async function createScene() {
   }
 
   function goToGround(event) {
-    if (!interactive || cockpit.isActive()) return;
+    if (!interactive || cockpit.isActive() || tower.isActive()) return;
     const bounds = renderer.domElement.getBoundingClientRect();
     pointer.set(
       (event.clientX - bounds.left) / bounds.width * 2 - 1,
@@ -204,7 +222,7 @@ async function createScene() {
   viewport.append(renderer.domElement);
   resize();
   renderer.render(world, camera);
-  resetButton.disabled = zoomIn.disabled = zoomOut.disabled = false;
+  resetButton.disabled = zoomIn.disabled = zoomOut.disabled = towerButton.disabled = false;
   count.textContent = String(traffic.count);
   message.hidden = true;
   stage.classList.add("airport-ready");
@@ -219,19 +237,24 @@ async function createScene() {
   renderer.domElement.addEventListener("click", (event) => {
     const origin = press;
     press = undefined;
-    if (!interactive || cockpit.isActive() || !origin || event.detail !== 1) return;
+    if (!interactive || cockpit.isActive() || tower.isActive() || !origin || event.detail !== 1) return;
     if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 6) return;
+    if (tower.pick(event, renderer.domElement)) {
+      tower.enter();
+      return;
+    }
     const aircraft = cockpit.pickAircraft(event, renderer.domElement);
     if (!aircraft) return;
     reveal = false;
     panElapsed = null;
     zoomTarget = undefined;
-    cockpit.enter(aircraft, seconds);
+    cockpit.enter(aircraft);
   });
   stage.addEventListener("wheel", (event) => {
     if (!interactive || event.ctrlKey) return;
+    if (tower.isActive() && event.target.closest(".tower-console")) return;
     event.preventDefault();
-    if (cockpit.isActive() || event.deltaY === 0 || Number(getComputedStyle(viewport).opacity) < 0.98) return;
+    if (cockpit.isActive() || tower.isActive() || event.deltaY === 0 || Number(getComputedStyle(viewport).opacity) < 0.98) return;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1;
     zoom(Math.exp(THREE.MathUtils.clamp(event.deltaY * unit, -160, 160) * 0.00175));
   }, { passive: false });
@@ -239,15 +262,18 @@ async function createScene() {
   zoomIn.addEventListener("click", () => zoom(0.8));
   zoomOut.addEventListener("click", () => zoom(1.25));
   reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches && !cockpit.isActive()) goHome();
+    if (reducedMotion.matches && !cockpit.isActive() && !tower.isActive()) goHome();
   });
   document.addEventListener("visibilitychange", syncVisibility);
   new ResizeObserver(resize).observe(viewport);
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= 0.25;
     interactive = entry.intersectionRatio >= 0.90;
-    if (!interactive) cockpit.leaveScene();
-    controls.enabled = interactive && !cockpit.isActive();
+    if (!interactive) {
+      cockpit.leaveScene();
+      tower.leaveScene();
+    }
+    controls.enabled = interactive && !cockpit.isActive() && !tower.isActive();
     stage.classList.toggle("airport-revealed", interactive);
     stage.classList.toggle("airport-interactive", interactive);
     syncVisibility();

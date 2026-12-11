@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/hero.css">
   <link rel="stylesheet" href="css/airport.css">
   <link rel="stylesheet" href="css/cockpit.css">
+  <link rel="stylesheet" href="css/tower.css">
   <script type="module" src="js/airport/airport.js"></script>
   <script type="module" src="js/hero.js" defer></script>
   <script type="module" src="js/scroll-flight.js" defer></script>
@@ -40,6 +41,50 @@
     <section class="airport-track" aria-labelledby="airport-title">
       <div class="airport">
         <div class="airport-viewport"></div>
+        <button class="tower-marker" type="button" hidden>Kule</button>
+        <section class="tower" aria-label="Hava trafik kontrol kulesi" hidden inert>
+          <img class="tower-interior" src="assets/tower/tower-interior.png" alt="" width="1672" height="941" decoding="async">
+          <header class="tower-toolbar">
+            <span class="tower-station">Kontrol kulesi · Pist 09 / 27</span>
+            <button class="tower-exit" type="button">Dış görünüme dön</button>
+          </header>
+          <div class="tower-console">
+            <div class="tower-panel">
+              <header class="tower-panel-head">
+                <h3>Pist sırası</h3>
+                <span class="tower-stamp"></span>
+              </header>
+              <p class="tower-next-flight">Sıradaki: <strong class="tower-next">—</strong></p>
+              <p class="tower-status" role="status">Pist sırası yükleniyor…</p>
+              <div class="tower-table-wrap">
+                <table class="tower-table">
+                  <thead>
+                    <tr><th scope="col">#</th><th scope="col">Uçuş</th><th scope="col">Yakıt (kg)</th><th scope="col">İrtifa (ft)</th><th scope="col">Bekleme</th><th scope="col">Öncelik</th></tr>
+                  </thead>
+                  <tbody class="tower-flights"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tower-panel">
+              <header class="tower-panel-head">
+                <h3>Veri yapısı</h3>
+                <label class="tower-structure-label">
+                  <select class="tower-structure" aria-label="Pist planlamasında kullanılan veri yapısı">
+                    <option value="heap">Heap</option>
+                    <option value="array">Sırasız dizi</option>
+                    <option value="fifo">FIFO kuyruğu</option>
+                  </select>
+                </label>
+              </header>
+              <p class="tower-structure-note">Kökte sıradaki uçak görünür.</p>
+              <div class="tower-graph" role="img" aria-label="Heap ağacı yükleniyor">
+                <canvas aria-hidden="true"></canvas>
+                <div class="tower-heap-nodes" aria-hidden="true"></div>
+              </div>
+              <ol class="tower-linear" hidden></ol>
+            </div>
+          </div>
+        </section>
         <p class="airport-status" role="status">3B pist yükleniyor…</p>
         <section class="cockpit" aria-label="Uçak kokpiti" hidden inert>
           <div class="cockpit-deck">
@@ -90,6 +135,7 @@
               <button class="airport-zoom-out" type="button" aria-label="Uzaklaş" disabled>−</button>
               <button class="airport-zoom-in" type="button" aria-label="Yakınlaş" disabled>+</button>
               <button class="airport-reset" type="button" disabled>Genel görünüm</button>
+              <button class="airport-tower" type="button" disabled>Kule</button>
             </div>
             <a class="airport-back" href="#giris">Girişe dön</a>
           </div>

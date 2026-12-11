@@ -7,7 +7,7 @@ const maxYaw = THREE.MathUtils.degToRad(12);
 const maxPitch = THREE.MathUtils.degToRad(6);
 const dragSensitivity = 0.0022;
 
-export function createCockpit({ stage, camera, controls, traffic, reducedMotion, isInteractive }) {
+export function createCockpit({ stage, camera, controls, traffic, queue, reducedMotion, isInteractive }) {
   const panel = stage.querySelector(".cockpit");
   const deck = panel.querySelector(".cockpit-deck");
   const canvas = controls.domElement;
@@ -139,9 +139,10 @@ export function createCockpit({ stage, camera, controls, traffic, reducedMotion,
     }
   }
 
-  function updateReadings(seconds) {
+  function updateReadings() {
     updateFlightInstruments();
-    const details = traffic.detailsFor(selected.name, seconds);
+    const details = queue.getFlight(selected.name);
+    if (!details) return;
     const fuelKg = Math.round(details.fuelKg);
     if (fuelKg !== lastFuel) {
       fuel.textContent = number.format(fuelKg);
@@ -156,7 +157,7 @@ export function createCockpit({ stage, camera, controls, traffic, reducedMotion,
     panel.classList.toggle("cockpit-critical", details.critical);
   }
 
-  function enter(aircraft, seconds) {
+  function enter(aircraft) {
     if (phase !== "outside") return;
     resetLook();
     selected = aircraft;
@@ -171,7 +172,11 @@ export function createCockpit({ stage, camera, controls, traffic, reducedMotion,
     elapsed = 0;
     lastFuel = lastRank = -1;
     flightCode.textContent = selected.name;
-    updateReadings(seconds);
+    fuel.textContent = rank.textContent = "—";
+    gauge.value = 0;
+    fuelStatus.hidden = true;
+    panel.classList.remove("cockpit-critical");
+    updateReadings();
     panel.hidden = false;
     panel.inert = true;
     stage.classList.add("airport-in-cockpit");
@@ -204,7 +209,7 @@ export function createCockpit({ stage, camera, controls, traffic, reducedMotion,
     if (restoreFocus && controls.enabled) stage.querySelector(".airport-reset").focus({ preventScroll: true });
   }
 
-  function update(delta, seconds) {
+  function update(delta) {
     if (phase === "outside") return false;
     elapsed += delta;
     const immediate = reducedMotion.matches;
@@ -217,7 +222,7 @@ export function createCockpit({ stage, camera, controls, traffic, reducedMotion,
       return true;
     }
 
-    updateReadings(seconds);
+    updateReadings();
     updateLook(delta);
     seat.copy(cockpitOffset).applyQuaternion(selected.quaternion).add(selected.position);
     look.copy(forwardOffset).applyEuler(lookRotation).applyQuaternion(selected.quaternion).add(seat);
