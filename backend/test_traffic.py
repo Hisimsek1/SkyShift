@@ -93,6 +93,33 @@ class TrafficTests(unittest.TestCase):
         after_interval = snapshot(landing["clearAt"] + CLEAR_INTERVAL, "heap")
         self.assertEqual(after_interval["runway"]["flightId"], "SS412")
 
+    def test_fifo_trace_appends_at_the_tail_and_dispatches_the_head(self):
+        changes = ((10, "fifo"),)
+        before = snapshot(44, "heap", changes)
+        joined = snapshot(45, "heap", changes)
+        preview, appended = joined["operationTrace"]["steps"]
+        self.assertEqual((preview["action"], appended["action"]), ("enqueue", "enqueued"))
+        self.assertEqual(preview["layout"], before["layout"])
+        self.assertEqual(preview["indices"], [len(before["layout"]) - 1])
+        self.assertEqual(appended["layout"], before["layout"] + ["SS306"])
+        self.assertEqual(appended["indices"], [len(before["layout"])])
+        self.assertEqual(joined["layout"], appended["layout"])
+        self.assertTrue(joined["runway"]["busy"])
+
+        clear_at = joined["runway"]["clearAt"]
+        cleared = snapshot(clear_at, "heap", changes)
+        self.assertFalse(cleared["runway"]["busy"])
+        self.assertEqual(cleared["layout"], joined["layout"])
+
+        dispatched = snapshot(clear_at + CLEAR_INTERVAL, "heap", changes)
+        head, removed = dispatched["operationTrace"]["steps"]
+        self.assertEqual((head["action"], removed["action"]), ("head", "removed"))
+        self.assertEqual(head["indices"], [0])
+        self.assertEqual(head["flightId"], "SS101")
+        self.assertEqual(removed["layout"], head["layout"][1:])
+        self.assertEqual(dispatched["layout"], removed["layout"])
+        self.assertEqual(dispatched["runway"]["flightId"], head["flightId"])
+
     def test_changing_strategy_preserves_clearance_even_on_dispatch_tick(self):
         original = snapshot(FIRST_DISPATCH, "heap")["movements"][0]
         changes = ((FIRST_DISPATCH, "fifo"),)

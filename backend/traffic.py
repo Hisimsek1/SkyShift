@@ -135,16 +135,14 @@ def snapshot(time, mode, changes=()):
         for flight in requests.get(tick, ()):
             states[flight.id] = flight.at(tick)
             pending.add(flight.id)
-            if mode == "linked":
+            if mode in {"linked", "fifo"}:
                 queue.push(flight.id, record)
             else:
                 queue.push(flight.id)
             next_dispatch = max(tick, next_dispatch)
 
         if tick == next_dispatch and pending:
-            flight_id = queue.pop(record) if mode != "fifo" else queue.pop()
-            if mode == "fifo":
-                operation_trace = None
+            flight_id = queue.pop(record)
             item = states[flight_id]
             pending.remove(flight_id)
             if item["operation"] == "departure":

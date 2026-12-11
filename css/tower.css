@@ -59,7 +59,7 @@
 .tower-marker:hover { background: #26414b; }
 .tower-exit:focus-visible,
 .tower-marker:focus-visible,
-.tower-linked:focus-visible,
+.tower-queue-line:focus-visible,
 .tower-structure:focus-visible { outline: 2px solid #92dccd; outline-offset: 3px; }
 
 .tower-marker {
@@ -421,7 +421,7 @@
   box-shadow: 0 0 8px #ffbd5866;
 }
 
-.tower-linked {
+.tower-queue-line {
   flex: none;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -431,7 +431,7 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
-.tower-linked li {
+.tower-queue-line li {
   position: relative;
   display: flex;
   flex: none;
@@ -440,14 +440,15 @@
   min-height: 37px;
   text-align: center;
 }
-.tower-linked li + li::before {
+.tower-queue-line li + li::before {
   position: absolute;
   top: 50%;
   left: -18px;
   transform: translateY(-50%);
   color: #83dccd;
-  content: "↔";
+  content: "←";
 }
+.tower-linked li + li::before { content: "↔"; }
 .tower-node-endpoint {
   color: #b9d9de;
   font-size: .75em;

@@ -135,7 +135,9 @@ function towerDashboard(panel, queue, traffic) {
   function renderLayout(snapshot, step) {
     const layout = step?.layout ?? snapshot.layout;
     const isLinked = snapshot.mode === "linked";
-    const nextId = isLinked ? layout[0] : step?.flightId ?? snapshot.order[0]?.id;
+    const isFifo = snapshot.mode === "fifo";
+    const hasEndpoints = isLinked || isFifo;
+    const nextId = hasEndpoints ? layout[0] : step?.flightId ?? snapshot.order[0]?.id;
     const focus = step?.indices ?? [];
     const key = JSON.stringify([snapshot.mode, layout, nextId, focus, step?.action]);
     if (key === layoutKey) return;
@@ -147,18 +149,19 @@ function towerDashboard(panel, queue, traffic) {
       isHeap ? "Kökte sıradaki uçak görünür." :
       snapshot.mode === "array" ? "Dizideki hücreler öncelik kuralıyla taranır." :
       isLinked ? "En yüksek öncelik listenin başında." :
-        "Kuyruğun başındaki uçak önce sıraya alınır.";
+        "Uçaklar sondan girer, baştan çıkar.";
 
     if (!isHeap) {
       list.classList.toggle("tower-linked", isLinked);
-      list.tabIndex = isLinked ? 0 : -1;
-      list.setAttribute("aria-label", isLinked ? "Sıralı çift bağlı liste" : "Kuyruğun dizilimi");
+      list.classList.toggle("tower-queue-line", hasEndpoints);
+      list.tabIndex = hasEndpoints ? 0 : -1;
+      list.setAttribute("aria-label", isLinked ? "Sıralı çift bağlı liste" : isFifo ? "FIFO kuyruğu" : "Dizinin yerleşimi");
       const cells = layout.map((code, index) => {
         const item = document.createElement("li");
         item.textContent = code;
         item.classList.toggle("tower-node-next", code === nextId);
         item.classList.toggle("tower-node-step", focus.includes(index));
-        if (isLinked) {
+        if (hasEndpoints) {
           const label = index === 0 ? (layout.length === 1 ? "Baş / Son" : "Baş") : index === layout.length - 1 ? "Son" : "";
           if (label) {
             const endpoint = document.createElement("small");
@@ -171,13 +174,13 @@ function towerDashboard(panel, queue, traffic) {
         return item;
       });
       list.replaceChildren(...cells);
-      if (isLinked && cells[focus[0]]) {
+      if (hasEndpoints && cells[focus[0]]) {
         const target = cells[focus[0]].getBoundingClientRect();
         const viewport = list.getBoundingClientRect();
         if (target.right > viewport.right) list.scrollLeft += target.right - viewport.right + 8;
         if (target.left < viewport.left) list.scrollLeft += target.left - viewport.left - 8;
       }
-      if (isLinked && step?.action === "removed") list.scrollLeft = 0;
+      if (hasEndpoints && step?.action === "removed") list.scrollLeft = 0;
       return;
     }
 
@@ -222,8 +225,10 @@ function towerDashboard(panel, queue, traffic) {
       "tail-check": "Son düğümle karşılaştırılıyor",
       "linked-scan": "Bağlı liste taranıyor",
       inserted: "Listeye eklendi",
+      enqueue: "Kuyruğun sonuna ekleniyor",
+      enqueued: "Kuyruğun sonuna eklendi",
       head: "Baştaki uçak pist için seçildi",
-      removed: mode === "linked" ? "Listeden çıkarıldı" : "Pist izni verildi",
+      removed: mode === "linked" ? "Listeden çıkarıldı" : mode === "fifo" ? "Kuyruktan çıkarıldı" : "Pist izni verildi",
     };
     const visited = step.action === "linked-scan" || step.action === "tail-check"
       ? " → " + step.layout[step.indices[0]] : "";
