@@ -12,6 +12,10 @@ class ScanQueue:
         # Priorities are read during the next scan.
         return
 
+    def pop(self):
+        index = min(range(len(self._items)), key=lambda pos: self._priority(self._items[pos]))
+        return self._items.pop(index)
+
     def layout(self):
         return self._items.copy()
 

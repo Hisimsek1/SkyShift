@@ -1,5 +1,6 @@
 export function createTrafficClient() {
   const listeners = new Set();
+  const changes = new Map();
   let mode = "heap";
   let time = 0;
   let key;
@@ -8,7 +9,7 @@ export function createTrafficClient() {
   let error;
 
   function publish() {
-    const state = { mode, snapshot, error };
+    const state = { mode, snapshot: snapshot?.mode === mode ? snapshot : undefined, error };
     for (const listener of listeners) listener(state);
   }
 
@@ -18,7 +19,9 @@ export function createTrafficClient() {
     if (key === nextKey) return;
     key = nextKey;
     const request = ++generation;
-    fetch(`./api/traffic?mode=${mode}&time=${time}`, { cache: "no-store" })
+    const history = Array.from(changes, ([tick, strategy]) => tick + ":" + strategy).join(",");
+    const query = new URLSearchParams({ time, changes: history });
+    fetch("./api/traffic?" + query, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error(`Traffic API returned ${response.status}`);
         return response.json();
@@ -41,17 +44,19 @@ export function createTrafficClient() {
     setMode(next) {
       if (next === mode && !error) return;
       mode = next;
+      changes.set(time, next);
       key = undefined;
-      snapshot = error = undefined;
+      error = undefined;
       publish();
       update(time);
     },
     getFlight(id) {
-      return snapshot?.order.find((flight) => flight.id === id);
+      return snapshot?.flights.find((flight) => flight.id === id);
     },
+    getSnapshot() { return snapshot; },
     subscribe(listener) {
       listeners.add(listener);
-      listener({ mode, snapshot, error });
+      listener({ mode, snapshot: snapshot?.mode === mode ? snapshot : undefined, error });
     },
   };
 }

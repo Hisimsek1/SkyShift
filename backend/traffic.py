@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from functools import lru_cache
+from heapq import heapify, heappop, heappush
 from math import ceil
 
 from array_queue import ScanQueue
@@ -7,7 +8,9 @@ from fifo_queue import ArrivalQueue
 from heap_queue import IndexedHeap
 
 CRITICAL_FUEL = 2300
-EMERGENCY_START, EMERGENCY_END = 16, 52
+EMERGENCY_START, EMERGENCY_END = 16, 106
+FIRST_DISPATCH = 8
+APPROACH, ROLLOUT, EXIT, CLEAR_INTERVAL = 27, 19, 8, 3
 QUEUES = {"heap": IndexedHeap, "array": ScanQueue, "fifo": ArrivalQueue}
 
 
@@ -49,34 +52,107 @@ def priority(flight):
     return (2, 0, requested_at)
 
 
-@lru_cache(maxsize=64)
-def snapshot(time, mode):
-    states = {flight.id: flight.at(0) for flight in FLIGHTS}
-    queue = QUEUES[mode](lambda flight_id: priority(states[flight_id]))
-    for flight in FLIGHTS:
-        queue.push(flight.id)
+def reason(item, mode):
+    if mode == "fifo":
+        return "Geliş sırası"
+    if item["emergency"]:
+        return "Acil durum"
+    return "Yakıt kritik" if item["fuelKg"] <= CRITICAL_FUEL else "Bekleme süresi"
 
-    # Replay the scenario's state changes, then sample the current fuel values.
-    # Updating one record at a time keeps the indexed heap valid between repairs.
-    events = {EMERGENCY_START, EMERGENCY_END}
-    events.update(ceil((flight.fuel_at_start - CRITICAL_FUEL) / flight.burn) for flight in FLIGHTS)
-    for tick in sorted({event for event in events if 0 < event < time} | {time}):
+
+def runway_phase(landing, time):
+    if time < landing["touchdownAt"]:
+        return "approach"
+    if time < landing["rolloutAt"]:
+        return "rollout"
+    if time < landing["clearAt"]:
+        return "exiting"
+    return "landed"
+
+
+@lru_cache(maxsize=128)
+def snapshot(time, mode, changes=()):
+    pending = {flight.id for flight in FLIGHTS}
+    states = {flight.id: flight.at(0) for flight in FLIGHTS}
+    mode_at = dict(changes)
+    landings = {}
+
+    def new_queue(strategy):
+        queue = QUEUES[strategy](lambda flight_id: priority(states[flight_id]))
         for flight in FLIGHTS:
+            if flight.id in pending:
+                queue.push(flight.id)
+        return queue
+
+    queue = new_queue(mode)
+    next_dispatch = FIRST_DISPATCH
+    events = {time, FIRST_DISPATCH, EMERGENCY_START, EMERGENCY_END, *mode_at}
+    events.update(ceil((f.fuel_at_start - CRITICAL_FUEL) / f.burn) for f in FLIGHTS)
+    timeline = [event for event in events if 0 <= event <= time]
+    heapify(timeline)
+
+    while timeline:
+        tick = heappop(timeline)
+        while timeline and timeline[0] == tick:
+            heappop(timeline)
+
+        for flight in FLIGHTS:
+            if flight.id not in pending:
+                continue
             previous = priority(states[flight.id])
             states[flight.id] = flight.at(tick)
             if priority(states[flight.id]) != previous:
                 queue.repair(flight.id)
 
-    ranking = []
-    for rank, flight_id in enumerate(queue.order(), 1):
-        item = states[flight_id]
-        critical = item["fuelKg"] <= CRITICAL_FUEL
-        reason = (
-            "Geliş sırası" if mode == "fifo" else
-            "Acil durum" if item["emergency"] else
-            "Yakıt kritik" if critical else
-            "Bekleme süresi"
-        )
-        ranking.append(dict(item, rank=rank, critical=critical, reason=reason))
+        if tick == next_dispatch and pending:
+            flight_id = queue.pop()
+            item = states[flight_id]
+            pending.remove(flight_id)
+            touchdown = tick + APPROACH
+            rollout = touchdown + ROLLOUT
+            clear = rollout + EXIT
+            landings[flight_id] = {
+                "id": flight_id,
+                "slot": len(landings),
+                "assignedAt": tick,
+                "touchdownAt": touchdown,
+                "rolloutAt": rollout,
+                "clearAt": clear,
+                "reason": reason(item, mode),
+            }
+            next_dispatch = clear + CLEAR_INTERVAL
+            if pending and next_dispatch <= time:
+                heappush(timeline, next_dispatch)
 
-    return {"mode": mode, "time": time, "order": ranking, "layout": queue.layout()}
+        # Selections made during this tick apply after any existing clearance.
+        # Changing strategy never reassigns an aircraft already on approach.
+        new_mode = mode_at.get(tick)
+        if new_mode is not None and new_mode != mode:
+            mode = new_mode
+            queue = new_queue(mode)
+
+    order = [
+        dict(states[flight_id], rank=rank, critical=states[flight_id]["fuelKg"] <= CRITICAL_FUEL,
+             reason=reason(states[flight_id], mode), status="waiting")
+        for rank, flight_id in enumerate(queue.order(), 1)
+    ]
+
+    movements = []
+    runway = {"busy": False, "flightId": None, "phase": "clear"}
+    for flight in FLIGHTS:
+        landing = landings.get(flight.id)
+        if landing is None:
+            continue
+        phase = runway_phase(landing, time)
+        if phase != "landed":
+            runway = {"busy": True, "flightId": flight.id, "phase": phase,
+                      "clearAt": landing["clearAt"]}
+        item = flight.at(min(time, landing["clearAt"]))
+        item["waitSeconds"] = landing["assignedAt"] - flight.requested_at
+        movements.append(dict(item, rank=None, critical=item["fuelKg"] <= CRITICAL_FUEL,
+                              reason=landing["reason"], status=phase))
+
+    return {
+        "mode": mode, "time": time, "order": order, "layout": queue.layout(),
+        "flights": order + movements, "runway": runway, "landings": list(landings.values()),
+    }

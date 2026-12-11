@@ -14,6 +14,9 @@ class ArrivalQueue:
         # Priority changes leave arrival order intact.
         return
 
+    def pop(self):
+        return self._items.popleft()
+
     def layout(self):
         return list(self._items)
 

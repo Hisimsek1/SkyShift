@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { gates } from "./apron.js";
+import { createLandingPath } from "./landing.js";
 
 const trailDuration = 3;
 const trailSamples = 22;
@@ -107,6 +108,7 @@ export async function buildTraffic() {
   applySkyShiftLivery(model);
   const bounds = new THREE.Box3().setFromObject(model);
   const center = bounds.getCenter(new THREE.Vector3());
+  const groundHeight = center.y - bounds.min.y + 0.05;
   model.position.sub(center);
   const orientedModel = new THREE.Group();
   orientedModel.add(model);
@@ -117,12 +119,14 @@ export async function buildTraffic() {
   const parked = new THREE.Group();
   for (const { x, z } of gates.slice(0, 3)) {
     const aircraft = orientedModel.clone();
-    aircraft.position.set(x, center.y - bounds.min.y + 0.05, z);
+    aircraft.position.set(x, groundHeight, z);
     aircraft.rotation.y = 0;
     parked.add(aircraft);
   }
   const trailPoint = new THREE.Vector3();
   const trailForward = new THREE.Vector3();
+  const landingPrevious = new THREE.Vector3();
+  const landingNext = new THREE.Vector3();
   const trailMaterial = new THREE.LineBasicMaterial({
     vertexColors: true, transparent: true, opacity: 0.34, depthWrite: false,
   });
@@ -150,10 +154,38 @@ export async function buildTraffic() {
     return { aircraft, curve, phase, speed, length: curve.getLength(), trail };
   });
 
-  function update(seconds) {
-    for (const { aircraft, curve, phase, speed, length, trail } of flights) {
+  const flightMap = new Map(flights.map((flight) => [flight.aircraft.name, flight]));
+  function update(seconds, landings = []) {
+    for (const schedule of landings) {
+      const flight = flightMap.get(schedule.id);
+      if (flight.landing) continue;
+      const { curve, phase, speed, length } = flight;
+      flight.landing = createLandingPath(schedule, (time, point, direction) => {
+        const progress = (phase + time * speed / length) % 1;
+        if (direction) curve.getTangentAt(progress, direction);
+        return curve.getPointAt(progress, point);
+      }, groundHeight);
+    }
+
+    for (const { aircraft, curve, phase, speed, length, trail, landing } of flights) {
+      if (landing) {
+        landing.sample(seconds, aircraft.position);
+        landing.sample(seconds - 0.08, landingPrevious);
+        landing.sample(seconds + 0.08, landingNext);
+        directions.subVectors(landingNext, landingPrevious);
+        const onGround = seconds >= landing.touchdownAt;
+        if (directions.lengthSq() > 0.0001) {
+          const yaw = Math.atan2(directions.x, directions.z);
+          const pitch = onGround ? 0 : -Math.atan2(directions.y, Math.hypot(directions.x, directions.z));
+          aircraft.rotation.set(pitch, yaw, 0, "YXZ");
+        }
+        aircraft.userData.altitudeMeters = onGround ? 0 : aircraft.position.y;
+        trail.visible = false;
+        continue;
+      }
       const progress = (phase + seconds * speed / length) % 1;
       curve.getPointAt(progress, aircraft.position);
+      aircraft.userData.altitudeMeters = aircraft.position.y;
       curve.getTangentAt(progress, directions);
       curve.getTangentAt((progress + 0.009) % 1, nextDirection);
       const heading = Math.atan2(directions.x, directions.z);

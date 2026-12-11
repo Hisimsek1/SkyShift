@@ -141,8 +141,8 @@ async function createScene() {
     const elapsed = previousTime === undefined ? 0 : Math.min(0.06, (now - previousTime) / 1000);
     previousTime = now;
     if (interactive && !reducedMotion.matches) seconds += elapsed;
-    traffic.update(seconds);
     queue.update(seconds);
+    traffic.update(seconds, queue.getSnapshot()?.landings);
     if (!cockpit.update(elapsed) && !tower.update(elapsed)) {
       if (reveal && !reducedMotion.matches) openingCamera();
       if (panElapsed !== null) updatePan(elapsed);
@@ -224,6 +224,9 @@ async function createScene() {
   renderer.render(world, camera);
   resetButton.disabled = zoomIn.disabled = zoomOut.disabled = towerButton.disabled = false;
   count.textContent = String(traffic.count);
+  queue.subscribe(({ snapshot }) => {
+    if (snapshot) count.textContent = String(snapshot.flights.filter(flight => flight.status === "waiting" || flight.status === "approach").length);
+  });
   message.hidden = true;
   stage.classList.add("airport-ready");
 

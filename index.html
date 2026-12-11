@@ -54,12 +54,16 @@
                 <h3>Pist sırası</h3>
                 <span class="tower-stamp"></span>
               </header>
+              <div class="tower-runway-line" aria-label="Pist durumu">
+                <strong class="tower-runway-state">—</strong>
+                <span class="tower-runway-flight"></span>
+              </div>
               <p class="tower-next-flight">Sıradaki: <strong class="tower-next">—</strong></p>
               <p class="tower-status" role="status">Pist sırası yükleniyor…</p>
               <div class="tower-table-wrap">
                 <table class="tower-table">
                   <thead>
-                    <tr><th scope="col">#</th><th scope="col">Uçuş</th><th scope="col">Yakıt (kg)</th><th scope="col">İrtifa (ft)</th><th scope="col">Bekleme</th><th scope="col">Öncelik</th></tr>
+                    <tr><th scope="col">#</th><th scope="col">Uçuş</th><th scope="col">Yakıt (kg)</th><th scope="col">İrtifa (ft)</th><th scope="col">Bekleme</th><th scope="col">Durum / öncelik</th></tr>
                   </thead>
                   <tbody class="tower-flights"></tbody>
                 </table>
@@ -116,7 +120,7 @@
             <div class="cockpit-instrument cockpit-rank-display">
               <p class="cockpit-label">Pist sırası</p>
               <p class="cockpit-reading"><span class="cockpit-rank"></span> <span class="cockpit-unit">/ 8</span></p>
-              <p class="cockpit-note">Demo senaryosu</p>
+              <p class="cockpit-note cockpit-runway-status">—</p>
             </div>
           </div>
           <div class="cockpit-tools">

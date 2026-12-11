@@ -17,6 +17,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
   const gauge = panel.querySelector(".cockpit-fuel-gauge");
   const rank = panel.querySelector(".cockpit-rank");
   const fuelStatus = panel.querySelector(".cockpit-fuel-status");
+  const runwayStatus = panel.querySelector(".cockpit-runway-status");
   const altitudeValue = panel.querySelector(".cockpit-altitude");
   const pitchValue = panel.querySelector(".cockpit-pitch");
   const rollValue = panel.querySelector(".cockpit-roll");
@@ -112,7 +113,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
   }
 
   function updateFlightInstruments() {
-    const altitude = Math.max(0, Math.round(selected.position.y * 3.28084));
+    const altitude = Math.max(0, Math.round((selected.userData.altitudeMeters ?? selected.position.y) * 3.28084));
     const pitchDegrees = Math.round(-THREE.MathUtils.radToDeg(selected.rotation.x) * 10) / 10;
     const rollDegrees = Math.round(THREE.MathUtils.radToDeg(selected.rotation.z) * 10) / 10;
     // World +Z points along runway 09 (east). World +X is north.
@@ -150,9 +151,11 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       lastFuel = fuelKg;
     }
     if (details.rank !== lastRank) {
-      rank.textContent = String(details.rank);
+      rank.textContent = details.rank ?? "—";
       lastRank = details.rank;
     }
+    const status = { waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi" }[details.status];
+    if (runwayStatus.textContent !== status) runwayStatus.textContent = status;
     fuelStatus.hidden = !details.critical;
     panel.classList.toggle("cockpit-critical", details.critical);
   }
@@ -172,7 +175,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
     elapsed = 0;
     lastFuel = lastRank = -1;
     flightCode.textContent = selected.name;
-    fuel.textContent = rank.textContent = "—";
+    fuel.textContent = rank.textContent = runwayStatus.textContent = "—";
     gauge.value = 0;
     fuelStatus.hidden = true;
     panel.classList.remove("cockpit-critical");

@@ -3,6 +3,12 @@ import * as THREE from "three";
 const station = new THREE.Vector3(437, 43.9, 35);
 const stationView = new THREE.Vector3(-40, 6, -194);
 const style = new Intl.NumberFormat("tr-TR");
+const movementLabel = {
+  approach: "Yaklaşmada",
+  rollout: "Pistte",
+  exiting: "Pisti boşaltıyor",
+  landed: "İndi",
+};
 
 function part(parent, material, size, position) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -54,6 +60,8 @@ function towerDashboard(panel, queue, traffic) {
   const body = panel.querySelector(".tower-flights");
   const next = panel.querySelector(".tower-next");
   const stamp = panel.querySelector(".tower-stamp");
+  const runwayState = panel.querySelector(".tower-runway-state");
+  const runwayFlight = panel.querySelector(".tower-runway-flight");
   const graphCanvas = graph.querySelector("canvas");
   const context = graphCanvas.getContext("2d");
   const nodes = graph.querySelector(".tower-heap-nodes");
@@ -110,7 +118,8 @@ function towerDashboard(panel, queue, traffic) {
     const isHeap = snapshot.mode === "heap";
     graph.hidden = !isHeap;
     list.hidden = isHeap;
-    dataHint.textContent = isHeap ? "Kökte sıradaki uçak görünür." :
+    dataHint.textContent = snapshot.layout.length === 0 ? "Bekleyen uçuş yok." :
+      isHeap ? "Kökte sıradaki uçak görünür." :
       snapshot.mode === "array" ? "Dizideki hücreler öncelik kuralıyla taranır." :
         "Kuyruğun başındaki uçak önce sıraya alınır.";
 
@@ -127,7 +136,7 @@ function towerDashboard(panel, queue, traffic) {
     }
 
     const previous = new Map(Array.from(nodes.children, (node) => [node.textContent, node]));
-    const levels = Math.floor(Math.log2(snapshot.layout.length)) + 1;
+    const levels = Math.max(1, Math.floor(Math.log2(snapshot.layout.length)) + 1);
     treePoints = snapshot.layout.map((flightId, index) => {
       const level = Math.floor(Math.log2(index + 1));
       const indexOnLevel = index + 1 - 2 ** level;
@@ -143,7 +152,10 @@ function towerDashboard(panel, queue, traffic) {
       node.style.setProperty("--node-y", y * 100 + "%");
       return { x, y };
     });
-    graph.setAttribute("aria-label", "Heap dizilimi: " + snapshot.layout.join(", "));
+    for (const [id, node] of previous) {
+      if (!snapshot.layout.includes(id)) node.remove();
+    }
+    graph.setAttribute("aria-label", snapshot.layout.length ? "Heap dizilimi: " + snapshot.layout.join(", ") : "Heap boş");
     drawEdges();
   }
 
@@ -162,22 +174,29 @@ function towerDashboard(panel, queue, traffic) {
       return;
     }
     const first = snapshot.order[0];
-    next.textContent = first.id + " · " + first.reason;
+    next.textContent = first ? first.id + " · " + first.reason : "Bekleyen uçuş yok";
+    runwayState.textContent = snapshot.runway.busy ? "Pist dolu" : "Pist boş";
+    runwayState.classList.toggle("tower-runway-busy", snapshot.runway.busy);
+    runwayFlight.textContent = snapshot.runway.busy
+      ? snapshot.runway.flightId + " · " + movementLabel[snapshot.runway.phase]
+      : "Pist açık";
     stamp.textContent = style.format(snapshot.time) + " sn";
 
-    for (const flight of snapshot.order) {
+    for (const [index, flight] of snapshot.flights.entries()) {
       const { row, cells, emergency } = rows.get(flight.id) ?? addRow(flight.id);
-      const altitude = Math.round(altitudeById.get(flight.id).position.y * 3.28084);
-      cells[0].textContent = String(flight.rank);
+      const aircraft = altitudeById.get(flight.id);
+      const altitude = Math.round((aircraft.userData.altitudeMeters ?? aircraft.position.y) * 3.28084);
+      cells[0].textContent = flight.rank ?? "—";
       cells[2].textContent = style.format(Math.round(flight.fuelKg));
       cells[3].textContent = style.format(altitude);
       cells[4].textContent = `${Math.floor(flight.waitSeconds / 60)}:${String(flight.waitSeconds % 60).padStart(2, "0")}`;
-      cells[5].textContent = flight.reason;
+      cells[5].textContent = movementLabel[flight.status] ?? flight.reason;
       row.classList.toggle("tower-row-next", flight.rank === 1);
+      row.classList.toggle("tower-row-runway", flight.id === snapshot.runway.flightId);
       row.classList.toggle("tower-row-alert", flight.emergency || flight.critical);
       cells[2].classList.toggle("tower-fuel-critical", flight.critical);
       emergency.hidden = !flight.emergency;
-      if (body.children[flight.rank - 1] !== row) body.insertBefore(row, body.children[flight.rank - 1] ?? null);
+      if (body.children[index] !== row) body.insertBefore(row, body.children[index] ?? null);
     }
     renderLayout(snapshot);
   }
