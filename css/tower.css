@@ -378,3 +378,44 @@
 .benchmark-status:empty { display: none; }
 .benchmark-table-wrap { overflow-x: auto; margin-top: 12px; }
 .benchmark-dialog button:disabled { opacity: .55; cursor: wait; }
+
+.tower-trace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 31px;
+  color: #ffd28e;
+  font-size: .88em;
+}
+
+.tower-trace-replay {
+  flex: none;
+  padding: 3px 6px;
+  border: 1px solid #6696aa78;
+  border-radius: 4px;
+  background: #102730;
+  color: #eef5f8;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tower-trace-replay:disabled { opacity: .45; cursor: default; }
+
+.tower-graph .tower-node-step,
+.tower-linear .tower-node-step {
+  z-index: 1;
+  border-color: #ffd28e !important;
+  background: #5b361b !important;
+  color: #fff5e1 !important;
+  box-shadow: 0 0 8px #ffbd5866;
+}
+
+.tower-linked { gap: 7px 17px; }
+.tower-linked li { position: relative; }
+.tower-linked li + li::before {
+  position: absolute;
+  left: -16px;
+  color: #83dccd;
+  content: "↔";
+}

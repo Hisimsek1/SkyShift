@@ -221,6 +221,21 @@
   touch-action: none !important;
 }
 
+.cockpit-emergency {
+  position: absolute;
+  top: clamp(12px, 3vh, 30px);
+  left: clamp(12px, 3vw, 38px);
+  max-width: min(43%, 280px);
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #d59e64;
+  border-radius: 5px;
+  background: #25180eee;
+  color: #ffcc8b;
+  font: 600 12px/1.35 var(--mono);
+  overflow-wrap: break-word;
+}
+
 .cockpit-tools {
   position: absolute;
   top: clamp(12px, 3vh, 30px);

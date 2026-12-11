@@ -17,6 +17,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
   const gauge = panel.querySelector(".cockpit-fuel-gauge");
   const rank = panel.querySelector(".cockpit-rank");
   const fuelStatus = panel.querySelector(".cockpit-fuel-status");
+  const emergencyStatus = panel.querySelector(".cockpit-emergency");
   const runwayStatus = panel.querySelector(".cockpit-runway-status");
   const altitudeValue = panel.querySelector(".cockpit-altitude");
   const pitchValue = panel.querySelector(".cockpit-pitch");
@@ -158,6 +159,9 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
     const status = { waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi", taxiing: "Piste taksi", takeoff_roll: "Kalkış koşusu", climbing: "Tırmanıyor", departed: "Kalktı" }[details.status];
     if (runwayStatus.textContent !== status) runwayStatus.textContent = status;
     fuelStatus.hidden = !details.critical;
+    const emergency = details.emergencyReason ? "Acil iniş: " + details.emergencyReason : "";
+    if (emergencyStatus.textContent !== emergency) emergencyStatus.textContent = emergency;
+    emergencyStatus.hidden = !emergency;
     panel.classList.toggle("cockpit-critical", details.critical);
   }
 
@@ -179,6 +183,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
     fuel.textContent = rank.textContent = runwayStatus.textContent = "—";
     gauge.value = 0;
     fuelStatus.hidden = true;
+    emergencyStatus.hidden = true;
     panel.classList.remove("cockpit-critical");
     updateReadings();
     panel.hidden = false;

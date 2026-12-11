@@ -55,10 +55,22 @@
 
 .airport-title {
   margin: 0;
-  font-size: clamp(1.65rem, 4vw, 3.2rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -.045em;
+  font-family: Impact, "Arial Narrow", "Segoe UI", sans-serif;
+  font-size: clamp(3.1rem, min(7vw, 14svh), 7rem);
+  font-weight: 900;
+  line-height: .82;
+  letter-spacing: -.02em;
+}
+
+.airport-title-line { display: block; }
+.airport-title-line + .airport-title-line { margin-top: .11em; }
+
+.airport-title-plane {
+  display: inline-block;
+  width: .52em;
+  height: .79em;
+  margin-left: .035em;
+  vertical-align: -.01em;
 }
 
 .airport-controls {

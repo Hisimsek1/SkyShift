@@ -39,24 +39,34 @@ class IndexedHeap:
             index = parent
         return index
 
-    def _down(self, index):
+    def _down(self, index, record=None):
         while index * 2 + 1 < len(self._items):
             child = index * 2 + 1
             if child + 1 < len(self._items) and self._less(child + 1, child):
                 child += 1
             if not self._less(child, index):
                 break
+            if record:
+                record("swap", self.layout(), [index, child], self._items[child])
             self._swap(index, child)
+            if record:
+                record("swapped", self.layout(), [index, child], self._items[index])
             index = child
 
-    def pop(self):
+    def pop(self, record=None):
         flight_id = self._items[0]
+        if record:
+            record("root", self.layout(), [0], flight_id)
         last = self._items.pop()
         del self._indices[flight_id]
         if self._items:
             self._items[0] = last
             self._indices[last] = 0
-            self._down(0)
+            if record:
+                record("replace", self.layout(), [0], last)
+            self._down(0, record)
+        if record:
+            record("removed", self.layout(), [], flight_id)
         return flight_id
 
     def layout(self):

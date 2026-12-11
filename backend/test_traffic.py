@@ -17,6 +17,34 @@ class TrafficTests(unittest.TestCase):
                 parent = heap["layout"][(index - 1) // 2]
                 self.assertLessEqual(priority(flights[parent]), priority(flights[node]))
 
+    def test_sorted_linked_queue_agrees_after_repairs_and_removals(self):
+        for time in (0, 8, 16, 24, 52, 65, 122, 379, 630):
+            linked = snapshot(time, "linked")
+            heap = snapshot(time, "heap")
+            self.assertEqual(linked["order"], heap["order"])
+            self.assertEqual(linked["movements"], heap["movements"])
+            self.assertEqual(linked["layout"], [row["id"] for row in linked["order"]])
+
+    def test_dispatch_trace_replays_the_actual_extraction(self):
+        for mode in ("heap", "array", "linked"):
+            state = snapshot(FIRST_DISPATCH, mode)
+            trace = state["operationTrace"]
+            steps = trace["steps"]
+            self.assertEqual(trace["flightId"], state["runway"]["flightId"])
+            self.assertEqual(steps[-1]["layout"], state["layout"])
+            if mode == "array":
+                self.assertEqual([step["indices"][0] for step in steps[:-1]], list(range(11)))
+            elif mode == "heap":
+                self.assertEqual(steps[0]["action"], "root")
+                self.assertIn("swap", [step["action"] for step in steps])
+                for before, after in zip(steps, steps[1:]):
+                    if before["action"] == "swap":
+                        first, second = before["indices"]
+                        self.assertEqual(before["layout"][first], after["layout"][second])
+                        self.assertEqual(before["layout"][second], after["layout"][first])
+            else:
+                self.assertEqual([step["action"] for step in steps], ["head", "removed"])
+
     def test_runway_remains_reserved_until_the_aircraft_clears_it(self):
         before = snapshot(FIRST_DISPATCH - 1, "heap")
         assigned = snapshot(FIRST_DISPATCH, "heap")
@@ -67,6 +95,22 @@ class TrafficTests(unittest.TestCase):
         self.assertEqual(snapshot(16, "fifo")["runway"]["flightId"], "SS101")
         self.assertEqual(snapshot(52, "heap")["layout"][0], "SS412")
         self.assertEqual(snapshot(106, "heap")["layout"][0], "SS306")
+
+    def test_engine_failure_is_explained_and_kept_until_runway_clear(self):
+        before = next(row for row in snapshot(15, "heap")["flights"] if row["id"] == "SS412")
+        self.assertIsNone(before["emergencyReason"])
+        waiting = snapshot(16, "heap")["order"][0]
+        self.assertEqual(waiting["id"], "SS412")
+        self.assertTrue(waiting["emergency"])
+        self.assertEqual(waiting["reason"], "Acil: Motor arızası")
+        for time in (65, 108):
+            active = snapshot(time, "heap")
+            self.assertEqual(active["runway"]["emergencyReason"], "Motor arızası")
+            flight = next(row for row in active["flights"] if row["id"] == "SS412")
+            self.assertEqual(flight["emergencyReason"], "Motor arızası")
+        finished = next(row for row in snapshot(119, "heap")["flights"] if row["id"] == "SS412")
+        self.assertIsNone(finished["emergencyReason"])
+        self.assertFalse(finished["emergency"])
 
     def test_metrics_use_granted_clearances_and_elapsed_reservations(self):
         self.assertEqual(snapshot(0, "heap")["metrics"], {

@@ -120,11 +120,16 @@
                   <select class="tower-structure" aria-label="Pist planlamasında kullanılan veri yapısı">
                     <option value="heap">Heap</option>
                     <option value="array">Sırasız dizi</option>
+                    <option value="linked">Sıralı çift bağlı liste</option>
                     <option value="fifo">FIFO kuyruğu</option>
                   </select>
                 </label>
               </header>
               <p class="tower-structure-note">Kökte sıradaki uçak görünür.</p>
+              <div class="tower-trace">
+                <span class="tower-trace-step">İşlem izi</span>
+                <button class="tower-trace-replay" type="button" disabled>Tekrar izle</button>
+              </div>
               <div class="tower-graph" role="img" aria-label="Heap ağacı yükleniyor">
                 <canvas aria-hidden="true"></canvas>
                 <div class="tower-heap-nodes" aria-hidden="true"></div>
@@ -172,6 +177,7 @@
               <p class="cockpit-note cockpit-runway-status">—</p>
             </div>
           </div>
+          <p class="cockpit-emergency" role="status" hidden></p>
           <div class="cockpit-tools">
             <p class="cockpit-look-hint">Etrafa bakmak için sürükle</p>
             <button class="cockpit-exit" type="button">Dış görünüme dön</button>
@@ -180,7 +186,10 @@
         <div class="airport-hud">
           <header class="airport-heading">
             <p class="airport-traffic"><span class="airport-count">8</span> uçak havada</p>
-            <h2 class="airport-title" id="airport-title">Pist 09 / 27</h2>
+            <h2 class="airport-title" id="airport-title" aria-label="SkyShift">
+              <span class="airport-title-line" aria-hidden="true">SKY</span>
+              <span class="airport-title-line" aria-hidden="true">SHIF<span class="airport-title-plane plane-shape"></span></span>
+            </h2>
           </header>
           <div class="airport-controls">
             <p class="airport-desktop-tip">Sürükle: döndür · Yere çift tıkla: git · Uçağa tıkla: kokpit</p>

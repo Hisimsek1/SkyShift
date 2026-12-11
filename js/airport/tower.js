@@ -68,6 +68,8 @@ function towerDashboard(panel, queue, traffic) {
   const selection = panel.querySelector(".tower-structure");
   const status = panel.querySelector(".tower-status");
   const dataHint = panel.querySelector(".tower-structure-note");
+  const stepLabel = panel.querySelector(".tower-trace-step");
+  const replay = panel.querySelector(".tower-trace-replay");
   const graph = panel.querySelector(".tower-graph");
   const list = panel.querySelector(".tower-linear");
   const body = panel.querySelector(".tower-flights");
@@ -86,6 +88,9 @@ function towerDashboard(panel, queue, traffic) {
   let treePoints = [];
   let active = false;
   let current;
+  let traceTimer;
+  let playingTrace;
+  let seenTrace;
 
   function addRow(flightId) {
     const row = document.createElement("tr");
@@ -126,24 +131,31 @@ function towerDashboard(panel, queue, traffic) {
     });
   }
 
-  function renderLayout(snapshot) {
-    const key = snapshot.mode + ":" + snapshot.layout.join(",");
+  function renderLayout(snapshot, step) {
+    const layout = step?.layout ?? snapshot.layout;
+    const nextId = step?.flightId ?? snapshot.order[0]?.id;
+    const focus = step?.indices ?? [];
+    const key = JSON.stringify([snapshot.mode, layout, nextId, focus]);
     if (key === layoutKey) return;
     layoutKey = key;
     const isHeap = snapshot.mode === "heap";
     graph.hidden = !isHeap;
     list.hidden = isHeap;
-    dataHint.textContent = snapshot.layout.length === 0 ? "Bekleyen uçuş yok." :
+    dataHint.textContent = layout.length === 0 ? "Bekleyen uçuş yok." :
       isHeap ? "Kökte sıradaki uçak görünür." :
       snapshot.mode === "array" ? "Dizideki hücreler öncelik kuralıyla taranır." :
+      snapshot.mode === "linked" ? "Baş → Son · Düğümler çift yönlü bağlı." :
         "Kuyruğun başındaki uçak önce sıraya alınır.";
 
     if (!isHeap) {
-      const cells = snapshot.layout.map((code, index) => {
+      list.classList.toggle("tower-linked", snapshot.mode === "linked");
+      const cells = layout.map((code, index) => {
         const item = document.createElement("li");
         item.textContent = code;
-        item.classList.toggle("tower-node-next", code === snapshot.order[0].id);
-        item.setAttribute("aria-label", `${index + 1}. konum: ${code}`);
+        item.classList.toggle("tower-node-next", code === nextId);
+        item.classList.toggle("tower-node-step", focus.includes(index));
+        const endpoint = snapshot.mode !== "linked" ? "" : index === 0 ? "Baş · " : index === layout.length - 1 ? "Son · " : "";
+        item.setAttribute("aria-label", endpoint + `${index + 1}. konum: ${code}`);
         return item;
       });
       list.replaceChildren(...cells);
@@ -151,8 +163,8 @@ function towerDashboard(panel, queue, traffic) {
     }
 
     const previous = new Map(Array.from(nodes.children, (node) => [node.textContent, node]));
-    const levels = Math.max(1, Math.floor(Math.log2(snapshot.layout.length)) + 1);
-    treePoints = snapshot.layout.map((flightId, index) => {
+    const levels = Math.max(1, Math.floor(Math.log2(layout.length)) + 1);
+    treePoints = layout.map((flightId, index) => {
       const level = Math.floor(Math.log2(index + 1));
       const indexOnLevel = index + 1 - 2 ** level;
       const x = 0.025 + 0.95 * (indexOnLevel + 0.5) / 2 ** level;
@@ -161,6 +173,7 @@ function towerDashboard(panel, queue, traffic) {
       if (!node.isConnected) nodes.append(node);
       node.className = "tower-heap-node";
       node.classList.toggle("tower-node-next", index === 0);
+      node.classList.toggle("tower-node-step", focus.includes(index));
       node.textContent = flightId;
       node.title = index === 0 ? "Sıradaki uçak" : `Dizi indisi: ${index}`;
       node.style.setProperty("--node-x", x * 100 + "%");
@@ -168,11 +181,57 @@ function towerDashboard(panel, queue, traffic) {
       return { x, y };
     });
     for (const [id, node] of previous) {
-      if (!snapshot.layout.includes(id)) node.remove();
+      if (!layout.includes(id)) node.remove();
     }
-    graph.setAttribute("aria-label", snapshot.layout.length ? "Heap dizilimi: " + snapshot.layout.join(", ") : "Heap boş");
+    graph.setAttribute("aria-label", layout.length ? "Heap dizilimi: " + layout.join(", ") : "Heap boş");
     drawEdges();
   }
+
+  function stopTrace() {
+    clearTimeout(traceTimer);
+    playingTrace = undefined;
+    stepLabel.textContent = "İşlem izi";
+  }
+
+  function traceText(step) {
+    const labels = {
+      root: "Kök seçildi",
+      replace: "Son düğüm köke taşındı",
+      swap: "Takas edilecek düğümler",
+      swapped: "Düğümler yer değiştirdi",
+      scan: "Dizi taranıyor · En iyi aday",
+      head: "Listenin başı seçildi",
+      removed: "Pist izni verildi",
+    };
+    return labels[step.action] + " · " + step.flightId;
+  }
+
+  function playTrace(trace) {
+    stopTrace();
+    playingTrace = trace;
+    let index = 0;
+    function advance() {
+      if (!active || current?.snapshot?.mode !== trace.mode) {
+        stopTrace();
+        return;
+      }
+      const step = trace.steps[index++];
+      if (!step) {
+        stopTrace();
+        renderLayout(current.snapshot);
+        return;
+      }
+      stepLabel.textContent = index + "/" + trace.steps.length + " · " + traceText(step);
+      renderLayout(current.snapshot, step);
+      traceTimer = setTimeout(advance, step.action === "scan" ? 325 : 560);
+    }
+    advance();
+  }
+
+  replay.addEventListener("click", () => {
+    const trace = current?.snapshot?.operationTrace;
+    if (trace) playTrace(trace);
+  });
 
   function render() {
     if (!active || !current) return;
@@ -181,6 +240,8 @@ function towerDashboard(panel, queue, traffic) {
     status.hidden = Boolean(snapshot) && !error;
     status.textContent = error ? "Python motoruna ulaşılamadı. Bağlantı yeniden deneniyor." : "Pist sırası yükleniyor…";
     if (!snapshot) {
+      stopTrace();
+      replay.disabled = true;
       averageWait.textContent = utilization.textContent = "—";
       next.textContent = "—";
       stamp.textContent = "";
@@ -194,7 +255,7 @@ function towerDashboard(panel, queue, traffic) {
     runwayState.textContent = snapshot.runway.busy ? "Pist dolu" : "Pist boş";
     runwayState.classList.toggle("tower-runway-busy", snapshot.runway.busy);
     runwayFlight.textContent = snapshot.runway.busy
-      ? snapshot.runway.flightId + " · " + operationLabel[snapshot.runway.operation] + " · " + movementLabel[snapshot.runway.phase]
+      ? [snapshot.runway.flightId, operationLabel[snapshot.runway.operation], movementLabel[snapshot.runway.phase], snapshot.runway.emergencyReason].filter(Boolean).join(" · ")
       : "Pist açık";
     stamp.textContent = style.format(snapshot.time) + " sn";
     const metrics = snapshot.metrics;
@@ -210,7 +271,10 @@ function towerDashboard(panel, queue, traffic) {
       cells[3].textContent = style.format(Math.round(flight.fuelKg));
       cells[4].textContent = style.format(altitude);
       cells[5].textContent = duration(flight.waitSeconds);
-      cells[6].textContent = movementLabel[flight.status] ?? flight.reason;
+      const description = movementLabel[flight.status] ?? flight.reason;
+      cells[6].textContent = flight.emergencyReason && !description.includes(flight.emergencyReason)
+        ? description + " · " + flight.emergencyReason
+        : description;
       row.classList.toggle("tower-row-next", flight.rank === 1);
       row.classList.toggle("tower-row-runway", flight.id === snapshot.runway.flightId);
       row.classList.toggle("tower-row-alert", flight.emergency || flight.critical);
@@ -218,13 +282,24 @@ function towerDashboard(panel, queue, traffic) {
       emergency.hidden = !flight.emergency;
       if (body.children[index] !== row) body.insertBefore(row, body.children[index] ?? null);
     }
-    renderLayout(snapshot);
+    const trace = snapshot.operationTrace;
+    replay.disabled = !trace;
+    const traceKey = trace && trace.mode + ":" + trace.at;
+    if (traceKey && traceKey !== seenTrace) {
+      seenTrace = traceKey;
+      if (snapshot.time - trace.at <= 5) playTrace(trace);
+    }
+    if (!playingTrace) renderLayout(snapshot);
   }
 
   selection.addEventListener("change", () => queue.setMode(selection.value));
   queue.subscribe((state) => { current = state; render(); });
   new ResizeObserver(drawEdges).observe(graph);
-  return (show) => { active = show; render(); };
+  return (show) => {
+    active = show;
+    if (!show) stopTrace();
+    render();
+  };
 }
 
 export function createTowerView({ stage, camera, controls, model, queue, traffic, reducedMotion, isInteractive, stopMotion }) {

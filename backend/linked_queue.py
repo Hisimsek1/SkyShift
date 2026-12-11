@@ -1,0 +1,81 @@
+from dataclasses import dataclass
+
+from hash_table import HashTable
+
+
+@dataclass(slots=True)
+class Node:
+    flight_id: str
+    prev: "Node | None" = None
+    next: "Node | None" = None
+
+
+class SortedLinkedQueue:
+    """Keep the highest priority at the head of a doubly linked list."""
+
+    def __init__(self, priority):
+        self._priority = priority
+        self._nodes = HashTable()
+        self._head = None
+        self._tail = None
+
+    def _insert(self, node):
+        priority = self._priority(node.flight_id)
+        before = self._head
+        while before is not None and self._priority(before.flight_id) <= priority:
+            before = before.next
+
+        node.next = before
+        node.prev = self._tail if before is None else before.prev
+        if node.prev is None:
+            self._head = node
+        else:
+            node.prev.next = node
+        if before is None:
+            self._tail = node
+        else:
+            before.prev = node
+
+    def _unlink(self, node):
+        if node.prev is None:
+            self._head = node.next
+        else:
+            node.prev.next = node.next
+        if node.next is None:
+            self._tail = node.prev
+        else:
+            node.next.prev = node.prev
+        node.prev = node.next = None
+
+    def push(self, flight_id):
+        node = Node(flight_id)
+        self._insert(node)
+        self._nodes[flight_id] = node
+
+    def repair(self, flight_id):
+        node = self._nodes[flight_id]
+        self._unlink(node)
+        self._insert(node)
+
+    def pop(self, record=None):
+        node = self._head
+        if node is None:
+            raise IndexError("pop from empty priority queue")
+        if record:
+            record("head", self.layout(), [0], node.flight_id)
+        self._unlink(node)
+        del self._nodes[node.flight_id]
+        if record:
+            record("removed", self.layout(), [], node.flight_id)
+        return node.flight_id
+
+    def layout(self):
+        ordered = []
+        node = self._head
+        while node is not None:
+            ordered.append(node.flight_id)
+            node = node.next
+        return ordered
+
+    def order(self):
+        return self.layout()
