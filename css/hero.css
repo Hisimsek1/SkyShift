@@ -81,6 +81,9 @@ h1 {
   height: .79em;
   margin-left: .056em;
   vertical-align: -.01em;
+}
+
+.plane-shape {
   background: currentColor;
   /* The wings keep the top bar of the T; the fuselage forms its stem. */
   clip-path: polygon(
@@ -152,4 +155,51 @@ h1 {
   .hero-scene { min-height: 300px; margin: -4px -24px 0; }
   .hero-scene::after { display: none; }
   .scene-key { right: 24px; }
+}
+
+/* Keep the opening in view while the aircraft follows the scroll position. */
+.has-scroll-flight::after {
+  display: block;
+  height: clamp(540px, 100svh, 1000px);
+  content: "";
+}
+
+.has-scroll-flight .hero {
+  position: sticky;
+  top: var(--stage-top, 0px);
+}
+
+.transition-plane {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.has-scroll-flight .hero::after {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background: #000;
+  opacity: var(--blackout, 0);
+  content: "";
+  pointer-events: none;
+}
+
+.opening-runout {
+  display: none;
+  background: #000;
+}
+
+.has-scroll-flight + .opening-runout {
+  display: block;
+  height: 100svh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .has-scroll-flight::after { display: none; }
+  .has-scroll-flight .hero { position: relative; top: auto; }
+  .has-scroll-flight + .opening-runout { display: none; }
 }
