@@ -30,7 +30,7 @@ class Flight:
             "id": self.id,
             "operation": self.operation,
             "fuelKg": round(max(0, self.fuel_at_start - time * self.burn), 1),
-            "waitSeconds": time - self.requested_at,
+            "waitSeconds": max(0, time - self.requested_at),
             "emergency": emergency,
             "emergencyReason": self.emergency_reason if emergency else None,
         }
@@ -41,7 +41,7 @@ FLIGHTS = (
     Flight("SS201", -76, 3320, 0.70),
     Flight("SS204", -64, 4960, 0.79),
     Flight("SS218", -49, 2180, 0.61),
-    Flight("SS306", -37, 2316, 0.70),
+    Flight("SS306", 45, 2316, 0.70),
     Flight("SS322", -31, 4430, 0.79),
     Flight("SS412", -22, 5670, 0.61, emergency_reason="Motor arızası"),
     Flight("SS520", -9, 6150, 0.70),
@@ -90,7 +90,11 @@ def runway_phase(landing, time):
 
 @lru_cache(maxsize=128)
 def snapshot(time, mode, changes=()):
-    pending = {flight.id for flight in FLIGHTS}
+    pending = {flight.id for flight in FLIGHTS if flight.requested_at <= 0}
+    requests = {}
+    for flight in FLIGHTS:
+        if flight.requested_at > 0:
+            requests.setdefault(flight.requested_at, []).append(flight)
     states = {flight.id: flight.at(0) for flight in FLIGHTS}
     mode_at = dict(changes)
     landings = {}
@@ -105,7 +109,7 @@ def snapshot(time, mode, changes=()):
 
     queue = new_queue(mode)
     next_dispatch = FIRST_DISPATCH
-    events = {time, FIRST_DISPATCH, EMERGENCY_START, EMERGENCY_END, *mode_at}
+    events = {time, FIRST_DISPATCH, EMERGENCY_START, EMERGENCY_END, *mode_at, *requests}
     events.update(ceil((f.fuel_at_start - CRITICAL_FUEL) / f.burn) for f in FLIGHTS)
     timeline = [event for event in events if 0 <= event <= time]
     heapify(timeline)
@@ -123,17 +127,24 @@ def snapshot(time, mode, changes=()):
             if priority(states[flight.id]) != previous:
                 queue.repair(flight.id)
 
+        steps = []
+
+        def record(action, layout, indices, flight_id):
+            steps.append({"action": action, "layout": layout, "indices": indices, "flightId": flight_id})
+
+        for flight in requests.get(tick, ()):
+            states[flight.id] = flight.at(tick)
+            pending.add(flight.id)
+            if mode == "linked":
+                queue.push(flight.id, record)
+            else:
+                queue.push(flight.id)
+            next_dispatch = max(tick, next_dispatch)
+
         if tick == next_dispatch and pending:
-            steps = []
-
-            def record(action, layout, indices, flight_id):
-                steps.append({"action": action, "layout": layout, "indices": indices, "flightId": flight_id})
-
             flight_id = queue.pop(record) if mode != "fifo" else queue.pop()
-            operation_trace = (
-                {"at": tick, "mode": mode, "flightId": flight_id, "steps": steps}
-                if steps else None
-            )
+            if mode == "fifo":
+                operation_trace = None
             item = states[flight_id]
             pending.remove(flight_id)
             if item["operation"] == "departure":
@@ -157,8 +168,10 @@ def snapshot(time, mode, changes=()):
                 "emergencyReason": item["emergencyReason"],
             }
             next_dispatch = clear + CLEAR_INTERVAL
-            if pending and next_dispatch <= time:
+            if next_dispatch <= time:
                 heappush(timeline, next_dispatch)
+        if steps:
+            operation_trace = {"at": tick, "mode": mode, "flightId": steps[-1]["flightId"], "steps": steps}
 
         # Selections made during this tick apply after any existing clearance.
         # Changing strategy never reassigns an aircraft already on approach.
@@ -175,10 +188,15 @@ def snapshot(time, mode, changes=()):
     ]
 
     movements = []
+    awaiting_request = []
     runway = {"busy": False, "flightId": None, "phase": "clear"}
     for flight in FLIGHTS:
         landing = landings.get(flight.id)
         if landing is None:
+            if flight.requested_at > time:
+                item = flight.at(time)
+                awaiting_request.append(dict(item, rank=None, critical=item["fuelKg"] <= CRITICAL_FUEL,
+                                             reason="Pist talebi bekleniyor", status="awaiting_request"))
             continue
         phase = runway_phase(landing, time)
         in_progress = phase not in {"landed", "departed"}
@@ -206,5 +224,5 @@ def snapshot(time, mode, changes=()):
     return {
         "metrics": metrics, "operationTrace": operation_trace,
         "mode": mode, "time": time, "order": order, "layout": queue.layout(),
-        "flights": order + movements, "runway": runway, "movements": list(landings.values()),
+        "flights": order + awaiting_request + movements, "runway": runway, "movements": list(landings.values()),
     }

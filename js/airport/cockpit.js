@@ -156,7 +156,7 @@ export function createCockpit({ stage, camera, controls, traffic, queue, reduced
       rank.textContent = details.rank ?? "—";
       lastRank = details.rank;
     }
-    const status = { waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi", taxiing: "Piste taksi", takeoff_roll: "Kalkış koşusu", climbing: "Tırmanıyor", departed: "Kalktı" }[details.status];
+    const status = { awaiting_request: "Pist talebi bekleniyor", waiting: "Beklemede", approach: "Yaklaşmada", rollout: "Pistte", exiting: "Pisti boşaltıyor", landed: "İndi", taxiing: "Piste taksi", takeoff_roll: "Kalkış koşusu", climbing: "Tırmanıyor", departed: "Kalktı" }[details.status];
     if (runwayStatus.textContent !== status) runwayStatus.textContent = status;
     fuelStatus.hidden = !details.critical;
     const emergency = details.emergencyReason ? "Acil iniş: " + details.emergencyReason : "";

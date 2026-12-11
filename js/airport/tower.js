@@ -13,6 +13,7 @@ function duration(seconds) {
   return Math.floor(rounded / 60) + ":" + String(rounded % 60).padStart(2, "0");
 }
 const movementLabel = {
+  awaiting_request: "Pist talebi bekleniyor",
   approach: "Yaklaşmada",
   rollout: "Pistte",
   exiting: "Pisti boşaltıyor",
@@ -133,9 +134,10 @@ function towerDashboard(panel, queue, traffic) {
 
   function renderLayout(snapshot, step) {
     const layout = step?.layout ?? snapshot.layout;
-    const nextId = step?.flightId ?? snapshot.order[0]?.id;
+    const isLinked = snapshot.mode === "linked";
+    const nextId = isLinked ? layout[0] : step?.flightId ?? snapshot.order[0]?.id;
     const focus = step?.indices ?? [];
-    const key = JSON.stringify([snapshot.mode, layout, nextId, focus]);
+    const key = JSON.stringify([snapshot.mode, layout, nextId, focus, step?.action]);
     if (key === layoutKey) return;
     layoutKey = key;
     const isHeap = snapshot.mode === "heap";
@@ -144,21 +146,38 @@ function towerDashboard(panel, queue, traffic) {
     dataHint.textContent = layout.length === 0 ? "Bekleyen uçuş yok." :
       isHeap ? "Kökte sıradaki uçak görünür." :
       snapshot.mode === "array" ? "Dizideki hücreler öncelik kuralıyla taranır." :
-      snapshot.mode === "linked" ? "Baş → Son · Düğümler çift yönlü bağlı." :
+      isLinked ? "En yüksek öncelik listenin başında." :
         "Kuyruğun başındaki uçak önce sıraya alınır.";
 
     if (!isHeap) {
-      list.classList.toggle("tower-linked", snapshot.mode === "linked");
+      list.classList.toggle("tower-linked", isLinked);
+      list.tabIndex = isLinked ? 0 : -1;
+      list.setAttribute("aria-label", isLinked ? "Sıralı çift bağlı liste" : "Kuyruğun dizilimi");
       const cells = layout.map((code, index) => {
         const item = document.createElement("li");
         item.textContent = code;
         item.classList.toggle("tower-node-next", code === nextId);
         item.classList.toggle("tower-node-step", focus.includes(index));
-        const endpoint = snapshot.mode !== "linked" ? "" : index === 0 ? "Baş · " : index === layout.length - 1 ? "Son · " : "";
-        item.setAttribute("aria-label", endpoint + `${index + 1}. konum: ${code}`);
+        if (isLinked) {
+          const label = index === 0 ? (layout.length === 1 ? "Baş / Son" : "Baş") : index === layout.length - 1 ? "Son" : "";
+          if (label) {
+            const endpoint = document.createElement("small");
+            endpoint.className = "tower-node-endpoint";
+            endpoint.textContent = label;
+            item.prepend(endpoint);
+          }
+          item.classList.toggle("tower-node-removing", index === 0 && step?.action === "head");
+        }
         return item;
       });
       list.replaceChildren(...cells);
+      if (isLinked && cells[focus[0]]) {
+        const target = cells[focus[0]].getBoundingClientRect();
+        const viewport = list.getBoundingClientRect();
+        if (target.right > viewport.right) list.scrollLeft += target.right - viewport.right + 8;
+        if (target.left < viewport.left) list.scrollLeft += target.left - viewport.left - 8;
+      }
+      if (isLinked && step?.action === "removed") list.scrollLeft = 0;
       return;
     }
 
@@ -193,17 +212,22 @@ function towerDashboard(panel, queue, traffic) {
     stepLabel.textContent = "İşlem izi";
   }
 
-  function traceText(step) {
+  function traceText(step, mode) {
     const labels = {
       root: "Kök seçildi",
       replace: "Son düğüm köke taşındı",
       swap: "Takas edilecek düğümler",
       swapped: "Düğümler yer değiştirdi",
       scan: "Dizi taranıyor · En iyi aday",
-      head: "Listenin başı seçildi",
-      removed: "Pist izni verildi",
+      "tail-check": "Son düğümle karşılaştırılıyor",
+      "linked-scan": "Bağlı liste taranıyor",
+      inserted: "Listeye eklendi",
+      head: "Baştaki uçak pist için seçildi",
+      removed: mode === "linked" ? "Listeden çıkarıldı" : "Pist izni verildi",
     };
-    return labels[step.action] + " · " + step.flightId;
+    const visited = step.action === "linked-scan" || step.action === "tail-check"
+      ? " → " + step.layout[step.indices[0]] : "";
+    return labels[step.action] + " · " + step.flightId + visited;
   }
 
   function playTrace(trace) {
@@ -221,9 +245,9 @@ function towerDashboard(panel, queue, traffic) {
         renderLayout(current.snapshot);
         return;
       }
-      stepLabel.textContent = index + "/" + trace.steps.length + " · " + traceText(step);
+      stepLabel.textContent = index + "/" + trace.steps.length + " · " + traceText(step, trace.mode);
       renderLayout(current.snapshot, step);
-      traceTimer = setTimeout(advance, step.action === "scan" ? 325 : 560);
+      traceTimer = setTimeout(advance, step.action === "scan" || step.action === "linked-scan" ? 325 : 560);
     }
     advance();
   }

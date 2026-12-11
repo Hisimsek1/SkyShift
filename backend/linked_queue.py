@@ -21,15 +21,22 @@ class SortedLinkedQueue:
         self._head = None
         self._tail = None
 
-    def _insert(self, node):
+    def _insert(self, node, record=None):
         priority = self._priority(node.flight_id)
         key = self._priority
         less = self._less
         tail = self._tail
         before = None
+        if record and tail is not None:
+            layout = self.layout()
+            record("tail-check", layout, [len(layout) - 1], node.flight_id)
         if tail is not None and less(priority, key(tail.flight_id)):
             before = self._head
-            while before is not tail and not less(priority, key(before.flight_id)):
+            while before is not tail:
+                if record:
+                    record("linked-scan", layout, [layout.index(before.flight_id)], node.flight_id)
+                if less(priority, key(before.flight_id)):
+                    break
                 before = before.next
 
         node.next = before
@@ -42,6 +49,9 @@ class SortedLinkedQueue:
             self._tail = node
         else:
             before.prev = node
+        if record:
+            layout = self.layout()
+            record("inserted", layout, [layout.index(node.flight_id)], node.flight_id)
 
     def _unlink(self, node):
         if node.prev is None:
@@ -54,9 +64,9 @@ class SortedLinkedQueue:
             node.next.prev = node.prev
         node.prev = node.next = None
 
-    def push(self, flight_id):
+    def push(self, flight_id, record=None):
         node = Node(flight_id)
-        self._insert(node)
+        self._insert(node, record)
         self._nodes[flight_id] = node
 
     def repair(self, flight_id):

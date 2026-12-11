@@ -33,7 +33,7 @@ class TrafficTests(unittest.TestCase):
             self.assertEqual(trace["flightId"], state["runway"]["flightId"])
             self.assertEqual(steps[-1]["layout"], state["layout"])
             if mode == "array":
-                self.assertEqual([step["indices"][0] for step in steps[:-1]], list(range(11)))
+                self.assertEqual([step["indices"][0] for step in steps[:-1]], list(range(len(steps[0]["layout"]))))
             elif mode == "heap":
                 self.assertEqual(steps[0]["action"], "root")
                 self.assertIn("swap", [step["action"] for step in steps])
@@ -44,6 +44,33 @@ class TrafficTests(unittest.TestCase):
                         self.assertEqual(before["layout"][second], after["layout"][first])
             else:
                 self.assertEqual([step["action"] for step in steps], ["head", "removed"])
+
+    def test_linked_trace_visits_nodes_before_inserting_a_new_request(self):
+        changes = ((10, "linked"),)
+        before = snapshot(44, "heap", changes)
+        self.assertNotIn("SS306", before["layout"])
+        waiting = next(row for row in before["flights"] if row["id"] == "SS306")
+        self.assertEqual((waiting["status"], waiting["waitSeconds"]), ("awaiting_request", 0))
+
+        state = snapshot(45, "heap", changes)
+        trace = state["operationTrace"]
+        checks = trace["steps"][:-1]
+        self.assertEqual((trace["at"], trace["flightId"]), (45, "SS306"))
+        self.assertEqual([step["action"] for step in checks], ["tail-check", "linked-scan", "linked-scan"])
+        self.assertEqual([step["layout"][step["indices"][0]] for step in checks], ["SS520", "SS412", "SS101"])
+        self.assertTrue(all(step["layout"] == before["layout"] for step in checks))
+        inserted = trace["steps"][-1]
+        self.assertEqual((inserted["action"], inserted["indices"]), ("inserted", [1]))
+        self.assertEqual(inserted["layout"], state["layout"])
+        self.assertEqual(state["layout"][:3], ["SS412", "SS306", "SS101"])
+        self.assertEqual(state["runway"], before["runway"])
+
+        cleared = snapshot(65, "heap", changes)
+        selected, removed = cleared["operationTrace"]["steps"]
+        self.assertEqual((selected["action"], selected["layout"][0]), ("head", "SS412"))
+        self.assertEqual((removed["action"], removed["layout"][0]), ("removed", "SS306"))
+        self.assertEqual(removed["layout"], selected["layout"][1:])
+        self.assertEqual(cleared["runway"]["flightId"], "SS412")
 
     def test_runway_remains_reserved_until_the_aircraft_clears_it(self):
         before = snapshot(FIRST_DISPATCH - 1, "heap")
