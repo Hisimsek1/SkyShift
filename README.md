@@ -21,6 +21,12 @@ Havadaki uçaklar, yerde kalkış bekleyen uçaklarla aynı pisti paylaşır. Pi
 
 ![3B pist ve havalimanı çevresi](docs/images/pist.jpg)
 
+## Kokpit görünümü
+
+Uçağa tıklayarak kokpite geçebilir, fareyle sürükleyerek etrafa bakabilirsiniz. Panelde seçili uçuşun yakıtı, pist sırası, irtifası, pitch ve roll açıları ile uçuş başı görünür.
+
+![SkyShift kokpit içi ve canlı uçuş göstergeleri](docs/images/kokpit.jpg)
+
 ## Veri yapıları
 
 | Yapı | Projedeki görevi | Uygulama |
