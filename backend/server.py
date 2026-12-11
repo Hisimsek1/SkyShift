@@ -38,13 +38,16 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             time = int(query.get("time", ["0"])[0])
             changes = parse_changes(query.get("changes", [""])[0])
+            search = query.get("search", [""])[0].strip().upper()
+            if search and (len(search) > 16 or not search.isascii() or not search.isalnum()):
+                raise ValueError
             if mode not in QUEUES or not 0 <= time <= 86400:
                 raise ValueError
         except ValueError:
             self.send_error(400, "Invalid strategy or time")
             return
 
-        self.send_json(snapshot(time, mode, changes))
+        self.send_json(snapshot(time, mode, changes, search))
 
     def handle_benchmark(self, query):
         try:

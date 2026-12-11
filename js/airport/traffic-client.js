@@ -7,6 +7,7 @@ export function createTrafficClient() {
   let generation = 0;
   let snapshot;
   let error;
+  let snapshotQuery;
 
   function publish() {
     const state = { mode, snapshot: snapshot?.mode === mode ? snapshot : undefined, error };
@@ -29,6 +30,7 @@ export function createTrafficClient() {
       .then((result) => {
         if (request !== generation) return;
         snapshot = result;
+        snapshotQuery = query.toString();
         error = undefined;
         publish();
       })
@@ -54,6 +56,14 @@ export function createTrafficClient() {
       return snapshot?.flights.find((flight) => flight.id === id);
     },
     getSnapshot() { return snapshot; },
+    async searchHash(code) {
+      if (!snapshot || snapshot.mode !== mode || !snapshotQuery) throw new Error("Snapshot unavailable");
+      const query = new URLSearchParams(snapshotQuery);
+      query.set("search", code);
+      const response = await fetch("./api/traffic?" + query, { cache: "no-store" });
+      if (!response.ok) throw new Error("Hash search failed");
+      return response.json();
+    },
     subscribe(listener) {
       listeners.add(listener);
       listener({ mode, snapshot: snapshot?.mode === mode ? snapshot : undefined, error });

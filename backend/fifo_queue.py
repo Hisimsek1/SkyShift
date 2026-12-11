@@ -4,7 +4,7 @@ from collections import deque
 class ArrivalQueue:
     """The first request remains at the front."""
 
-    def __init__(self, _priority):
+    def __init__(self, _priority, _less=None):
         self._items = deque()
 
     def push(self, flight_id, record=None):

@@ -4,6 +4,7 @@ from threading import Lock
 from time import thread_time_ns
 
 from array_queue import ScanQueue
+from fifo_queue import ArrivalQueue
 from heap_queue import IndexedHeap
 from linked_queue import SortedLinkedQueue
 from traffic import priority_key
@@ -51,14 +52,21 @@ def benchmark(size):
     flights, updates = scenario(size)
     keys = dict(flights)
     keys.update(updates)
-    expected = sorted(keys, key=keys.__getitem__)
-    methods = [("heap", IndexedHeap), ("array", ScanQueue), ("linked", SortedLinkedQueue)]
+    priority_order = sorted(keys, key=keys.__getitem__)
+    arrival_order = [code for code, _ in flights]
+    methods = [
+        ("heap", IndexedHeap, priority_order),
+        ("array", ScanQueue, priority_order),
+        ("linked", SortedLinkedQueue, priority_order),
+        ("fifo", ArrivalQueue, arrival_order),
+    ]
 
     # Batch short runs so coarse CPU timers can resolve an individual operation mix.
-    batch = 64 if size == 100 else 1
+    priority_batch = 256 if size == 100 else 1
+    fifo_batch = 2048 if size == 100 else 32
     with LOCK:
         counts = {}
-        for label, queue_type in methods:
+        for label, queue_type, expected in methods:
             count = 0
 
             def counted(left, right):
@@ -70,9 +78,10 @@ def benchmark(size):
                 raise RuntimeError("Queue output differs from the reference order")
             counts[label] = count
 
-        readings = {label: [] for label, _ in methods}
+        readings = {label: [] for label, _, _ in methods}
         for run in range(RUNS):
-            for label, queue_type in methods[::1 if run % 2 == 0 else -1]:
+            for label, queue_type, expected in methods[::1 if run % 2 == 0 else -1]:
+                batch = fifo_batch if label == "fifo" else priority_batch
                 start = thread_time_ns()
                 for _ in range(batch):
                     actual = exercise(queue_type, flights, updates)
@@ -86,6 +95,6 @@ def benchmark(size):
         "runs": RUNS,
         "results": {
             label: {"comparisons": counts[label], "milliseconds": median(readings[label])}
-            for label, _ in methods
+            for label, _, _ in methods
         },
     }

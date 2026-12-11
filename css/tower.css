@@ -338,7 +338,8 @@
   .tower, .tower-heap-node { transition: none; }
 }
 
-.tower-tools { display: flex; align-items: center; gap: 7px; }
+.tower-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.tower-hash,
 .tower-benchmark,
 .benchmark-dialog button,
 .benchmark-dialog select {
@@ -350,13 +351,15 @@
   font: inherit;
   pointer-events: auto;
 }
+.tower-hash,
 .tower-benchmark,
 .benchmark-dialog button { cursor: pointer; }
+.tower-hash:focus-visible,
 .tower-benchmark:focus-visible,
 .benchmark-dialog :is(button, select):focus-visible { outline: 2px solid #92dccd; outline-offset: 2px; }
 
 .benchmark-dialog {
-  width: min(900px, calc(100% - 24px));
+  width: min(1080px, calc(100% - 24px));
   max-height: calc(100% - 24px);
   padding: clamp(13px, 2.5vw, 26px);
   overflow: auto;
@@ -378,7 +381,7 @@
 .benchmark-dialog .benchmark-status { color: #97dfcb; }
 .benchmark-status:empty { display: none; }
 .benchmark-table-wrap { overflow-x: auto; margin-top: 12px; }
-.benchmark-dialog .tower-table { min-width: 650px; font-variant-numeric: tabular-nums; }
+.benchmark-dialog .tower-table { min-width: 850px; font-variant-numeric: tabular-nums; }
 .benchmark-dialog .tower-table :is(th, td) { text-align: right; }
 .benchmark-dialog .tower-table thead th[colspan] {
   border-left: 1px solid var(--tower-line);
@@ -388,6 +391,46 @@
   border-left: 1px solid var(--tower-line);
 }
 .benchmark-dialog button:disabled { opacity: .55; cursor: wait; }
+.hash-dialog { width: min(740px, calc(100% - 24px)); }
+.hash-controls input {
+  width: 110px;
+  padding: 7px 9px;
+  border: 1px solid #7aa5b78c;
+  border-radius: 5px;
+  background: #102730;
+  color: #eef5f8;
+  font: inherit;
+  text-transform: uppercase;
+}
+.hash-buckets {
+  position: relative;
+  max-height: 260px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--tower-line);
+  border-radius: 5px;
+}
+.hash-bucket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #719bb52b;
+  color: #a9bfcd;
+}
+.hash-bucket strong { width: 70px; flex: none; }
+.hash-entry {
+  padding: 3px 6px;
+  border: 1px solid #5f9ba6;
+  border-radius: 4px;
+  color: #eef5f8;
+}
+.hash-entry + .hash-entry::before { content: "→ "; color: #83dccd; }
+.hash-active { background: #704820; color: #fff5e1; }
+.hash-match { background: #306758; border-color: #aaf1cf; color: #fff; }
+.hash-dialog .hash-step { min-height: 36px; color: #ffd28e; }
+.hash-dialog .hash-result { color: #97dfcb; }
 
 .tower-trace {
   display: flex;

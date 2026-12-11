@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { connectBenchmark } from "./benchmark.js";
+import { connectHashSearch } from "./hash-search.js";
 import { createRadar } from "./radar.js";
 
 const station = new THREE.Vector3(437, 43.9, 35);
@@ -338,6 +339,7 @@ export function createTowerView({ stage, camera, controls, model, queue, traffic
   const exit = panel.querySelector(".tower-exit");
   const showDashboard = towerDashboard(panel, queue, traffic);
   connectBenchmark(panel);
+  const closeHashSearch = connectHashSearch(panel, queue);
   const drawRadar = createRadar(panel.querySelector(".tower-radar canvas"), traffic.aircraft);
 
   const savedPosition = new THREE.Vector3();
@@ -391,6 +393,7 @@ export function createTowerView({ stage, camera, controls, model, queue, traffic
     controls.update();
     phase = "outside";
     panel.querySelector(".benchmark-dialog").close();
+    closeHashSearch();
     panel.hidden = true;
     stage.classList.remove("airport-in-tower", "tower-visible");
     showDashboard(false);
@@ -439,7 +442,7 @@ export function createTowerView({ stage, camera, controls, model, queue, traffic
   marker.addEventListener("click", enter);
   exit.addEventListener("click", leave);
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && phase !== "outside" && !panel.querySelector(".benchmark-dialog").open) {
+    if (event.key === "Escape" && phase !== "outside" && !panel.querySelector("dialog[open]")) {
       event.preventDefault();
       leave();
     }

@@ -96,3 +96,10 @@ class SortedLinkedQueue:
 
     def order(self):
         return self.layout()
+
+    def hash_view(self, key):
+        def describe(node):
+            return {"flightId": node.flight_id,
+                    "prev": node.prev.flight_id if node.prev else None,
+                    "next": node.next.flight_id if node.next else None}
+        return dict(self._nodes.inspect(key, describe), kind="linked")

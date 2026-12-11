@@ -30,7 +30,7 @@ export function connectBenchmark(panel) {
         row.querySelector(`[data-method="${method}"][data-metric="time"]`).textContent =
           decimal.format(values.milliseconds) + " ms";
       }
-      status.textContent = `${integer.format(count)} uçuşta üç yapı da aynı pist sırasını üretti.`;
+      status.textContent = `${integer.format(count)} uçuşluk ölçüm tamamlandı. Dört yapının çıkarma sırası doğrulandı.`;
     } catch {
       status.textContent = "Ölçüm tamamlanamadı. Tekrar çalıştırabilirsin.";
     } finally {

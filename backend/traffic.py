@@ -89,7 +89,7 @@ def runway_phase(landing, time):
 
 
 @lru_cache(maxsize=128)
-def snapshot(time, mode, changes=()):
+def snapshot(time, mode, changes=(), search=""):
     pending = {flight.id for flight in FLIGHTS if flight.requested_at <= 0}
     requests = {}
     for flight in FLIGHTS:
@@ -220,6 +220,7 @@ def snapshot(time, mode, changes=()):
         "runwayUtilization": reserved_seconds / time if time else 0,
     }
     return {
+        "hashIndex": queue.hash_view(search) if mode in {"heap", "linked"} else None,
         "metrics": metrics, "operationTrace": operation_trace,
         "mode": mode, "time": time, "order": order, "layout": queue.layout(),
         "flights": order + awaiting_request + movements, "runway": runway, "movements": list(landings.values()),

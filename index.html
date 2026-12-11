@@ -47,6 +47,7 @@
           <header class="tower-toolbar">
             <span class="tower-station">Kontrol kulesi · Pist 09 / 27</span>
             <div class="tower-tools">
+              <button class="tower-hash" type="button">Hash araması</button>
               <button class="tower-benchmark" type="button">Karşılaştır</button>
               <button class="tower-exit" type="button">Dış görünüme dön</button>
             </div>
@@ -56,7 +57,7 @@
               <h3 id="benchmark-title">Pist sırası karşılaştırması</h3>
               <button class="benchmark-close" type="button">Kapat</button>
             </header>
-            <p>Aynı uçuşlar eklenir, her beş talepten biri güncellenir ve tüm talepler öncelik sırasıyla çıkarılır.</p>
+            <p>Her yapıya aynı uçuşlar eklenir ve her beş talepten biri güncellenir. Heap, dizi ve bağlı liste uçuşları önceliğe göre çıkarır. FIFO geliş sırasını izler ve öncelik karşılaştırması yapmaz.</p>
             <form class="benchmark-controls">
               <label>Uçuş sayısı
                 <select name="size">
@@ -73,14 +74,17 @@
                 <colgroup span="2"></colgroup>
                 <colgroup span="2"></colgroup>
                 <colgroup span="2"></colgroup>
+                <colgroup span="2"></colgroup>
                 <thead>
                   <tr>
                     <th scope="col" rowspan="2">Uçuş</th>
                     <th scope="colgroup" colspan="2">Heap</th>
                     <th scope="colgroup" colspan="2">Sırasız dizi</th>
                     <th scope="colgroup" colspan="2">Sıralı çift bağlı liste</th>
+                    <th scope="colgroup" colspan="2">FIFO kuyruğu</th>
                   </tr>
                   <tr>
+                    <th scope="col">Karşılaştırma</th><th scope="col">CPU süresi</th>
                     <th scope="col">Karşılaştırma</th><th scope="col">CPU süresi</th>
                     <th scope="col">Karşılaştırma</th><th scope="col">CPU süresi</th>
                     <th scope="col">Karşılaştırma</th><th scope="col">CPU süresi</th>
@@ -92,17 +96,34 @@
                     <td data-method="heap" data-metric="comparisons">—</td><td data-method="heap" data-metric="time">—</td>
                     <td data-method="array" data-metric="comparisons">—</td><td data-method="array" data-metric="time">—</td>
                     <td data-method="linked" data-metric="comparisons">—</td><td data-method="linked" data-metric="time">—</td>
+                    <td data-method="fifo" data-metric="comparisons">—</td><td data-method="fifo" data-metric="time">—</td>
                   </tr>
                   <tr data-size="10000">
                     <th scope="row">10.000</th>
                     <td data-method="heap" data-metric="comparisons">—</td><td data-method="heap" data-metric="time">—</td>
                     <td data-method="array" data-metric="comparisons">—</td><td data-method="array" data-metric="time">—</td>
                     <td data-method="linked" data-metric="comparisons">—</td><td data-method="linked" data-metric="time">—</td>
+                    <td data-method="fifo" data-metric="comparisons">—</td><td data-method="fifo" data-metric="time">—</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <p>CPU süresi üç çalıştırmanın ortanca değeridir. Karşılaştırma sayısı ayrıca ölçülür.</p>
+            <p>CPU süresi üç ölçümün ortanca değeridir. Karşılaştırma sayısı ayrıca ölçülür.</p>
+          </dialog>
+          <dialog class="benchmark-dialog hash-dialog" aria-labelledby="hash-title">
+            <header>
+              <h3 id="hash-title">Uçuş koduyla hash araması</h3>
+              <button class="hash-close" type="button">Kapat</button>
+            </header>
+            <p class="hash-context"></p>
+            <form class="benchmark-controls hash-controls">
+              <label>Uçuş kodu <input name="flight" maxlength="16" pattern="[A-Za-z0-9]+" placeholder="SS412" required autocomplete="off" spellcheck="false"></label>
+              <button type="submit">Ara</button>
+              <button class="hash-replay" type="button" disabled>Tekrar izle</button>
+            </form>
+            <p class="hash-step" role="status"></p>
+            <div class="hash-buckets" tabindex="0" role="region" aria-label="Hash kovaları ve çakışma zincirleri"></div>
+            <p class="hash-result"></p>
           </dialog>
           <div class="tower-console">
             <div class="tower-panel">

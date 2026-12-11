@@ -72,6 +72,9 @@ class IndexedHeap:
     def layout(self):
         return self._items.copy()
 
+    def hash_view(self, key):
+        return dict(self._indices.inspect(key, lambda index: {"heapIndex": index}), kind="heap")
+
     def order(self):
         # Drain a copy: displaying the sequence must not modify the live heap.
         clone = IndexedHeap(self._priority, self._compare)
