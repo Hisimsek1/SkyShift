@@ -1,0 +1,53 @@
+{
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "date": "2026-12-11",
+  "measurements": [
+    {
+      "size": 100,
+      "updates": 20,
+      "runs": 3,
+      "results": {
+        "heap": {
+          "comparisons": 1048,
+          "milliseconds": 1.03759765625
+        },
+        "array": {
+          "comparisons": 4950,
+          "milliseconds": 0.1220703125
+        },
+        "linked": {
+          "comparisons": 700,
+          "milliseconds": 0.30517578125
+        },
+        "fifo": {
+          "comparisons": 0,
+          "milliseconds": 0.0152587890625
+        }
+      }
+    },
+    {
+      "size": 10000,
+      "updates": 2000,
+      "runs": 3,
+      "results": {
+        "heap": {
+          "comparisons": 237753,
+          "milliseconds": 546.875
+        },
+        "array": {
+          "comparisons": 49995000,
+          "milliseconds": 3515.625
+        },
+        "linked": {
+          "comparisons": 5122976,
+          "milliseconds": 890.625
+        },
+        "fifo": {
+          "comparisons": 0,
+          "milliseconds": 3.90625
+        }
+      }
+    }
+  ]
+}
