@@ -3,6 +3,7 @@
 
   const track = document.querySelector(".opening-track");
   const stage = track.querySelector(".hero");
+  const airport = document.querySelector(".airport-track");
   const letter = stage.querySelector(".plane-letter");
   const aircraft = stage.querySelector(".transition-plane");
   const copy = stage.querySelector(".hero-copy");
@@ -17,6 +18,7 @@
   let stageOffset = 0;
   let displayedProgress = 0;
   let previousFrame = 0;
+  let airportEntered = false;
 
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const lerp = (from, to, amount) => from + (to - from) * amount;
@@ -108,6 +110,7 @@
     }
 
     const progress = displayedProgress;
+    if (target < 0.55) airportEntered = false;
     if (progress === 0) {
       reset();
       return;
@@ -115,13 +118,21 @@
 
     letter.style.visibility = "hidden";
     aircraft.style.visibility = progress < flybyEnd ? "visible" : "hidden";
-    stage.style.setProperty("--blackout", smooth((progress - (flybyEnd - 0.035)) / 0.035));
+    const blackout = target >= flybyEnd ? 1 : smooth((progress - (flybyEnd - 0.035)) / 0.035);
+    stage.style.setProperty("--blackout", blackout);
     copy.style.opacity = 1 - smooth((progress - 0.14) / 0.38);
     scene.style.opacity = 1 - 0.87 * smooth((progress - 0.74) / 0.25);
 
     const pose = flightPose(progress);
     aircraft.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0)
       translate(-50%, -50%) rotate(${pose.angle}deg) scale(${pose.scale})`;
+
+    if (progress >= flybyEnd && target >= flybyEnd && !airportEntered) {
+      airportEntered = true;
+      if (airport.getBoundingClientRect().top > 1) {
+        airport.scrollIntoView({ block: "start", behavior: "instant" });
+      }
+    }
   }
 
   function scheduleRender() {

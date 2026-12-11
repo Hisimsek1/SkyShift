@@ -160,7 +160,7 @@ h1 {
 /* Keep the opening in view while the aircraft follows the scroll position. */
 .has-scroll-flight::after {
   display: block;
-  height: clamp(540px, 100svh, 1000px);
+  height: clamp(300px, 59svh, 590px);
   content: "";
 }
 
@@ -195,7 +195,7 @@ h1 {
 
 .has-scroll-flight + .opening-runout {
   display: block;
-  height: 100svh;
+  height: clamp(12px, 2.5svh, 24px);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,5 @@
+A320_nologo.glb
+Author: amvlab (Andres Morfin)
+Source: https://github.com/amvlab/aircraft-models/blob/main/models/A320_nologo.glb
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: Original GLB is unmodified. SkyShift recolors the blue livery to white and silver at render time.
