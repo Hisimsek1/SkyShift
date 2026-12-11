@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from operator import lt
 
 from hash_table import HashTable
 
@@ -13,17 +14,23 @@ class Node:
 class SortedLinkedQueue:
     """Keep the highest priority at the head of a doubly linked list."""
 
-    def __init__(self, priority):
+    def __init__(self, priority, less=lt):
         self._priority = priority
+        self._less = less
         self._nodes = HashTable()
         self._head = None
         self._tail = None
 
     def _insert(self, node):
         priority = self._priority(node.flight_id)
-        before = self._head
-        while before is not None and self._priority(before.flight_id) <= priority:
-            before = before.next
+        key = self._priority
+        less = self._less
+        tail = self._tail
+        before = None
+        if tail is not None and less(priority, key(tail.flight_id)):
+            before = self._head
+            while before is not tail and not less(priority, key(before.flight_id)):
+                before = before.next
 
         node.next = before
         node.prev = self._tail if before is None else before.prev

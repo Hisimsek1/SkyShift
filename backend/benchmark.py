@@ -5,6 +5,7 @@ from time import thread_time_ns
 
 from array_queue import ScanQueue
 from heap_queue import IndexedHeap
+from linked_queue import SortedLinkedQueue
 from traffic import priority_key
 
 SIZES = (100, 10_000)
@@ -51,7 +52,7 @@ def benchmark(size):
     keys = dict(flights)
     keys.update(updates)
     expected = sorted(keys, key=keys.__getitem__)
-    methods = [("heap", IndexedHeap), ("array", ScanQueue)]
+    methods = [("heap", IndexedHeap), ("array", ScanQueue), ("linked", SortedLinkedQueue)]
 
     # Batch short runs so coarse CPU timers can resolve an individual operation mix.
     batch = 64 if size == 100 else 1

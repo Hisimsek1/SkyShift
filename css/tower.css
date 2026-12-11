@@ -355,7 +355,7 @@
 .benchmark-dialog :is(button, select):focus-visible { outline: 2px solid #92dccd; outline-offset: 2px; }
 
 .benchmark-dialog {
-  width: min(610px, calc(100% - 24px));
+  width: min(900px, calc(100% - 24px));
   max-height: calc(100% - 24px);
   padding: clamp(13px, 2.5vw, 26px);
   overflow: auto;
@@ -377,6 +377,15 @@
 .benchmark-dialog .benchmark-status { color: #97dfcb; }
 .benchmark-status:empty { display: none; }
 .benchmark-table-wrap { overflow-x: auto; margin-top: 12px; }
+.benchmark-dialog .tower-table { min-width: 650px; font-variant-numeric: tabular-nums; }
+.benchmark-dialog .tower-table :is(th, td) { text-align: right; }
+.benchmark-dialog .tower-table thead th[colspan] {
+  border-left: 1px solid var(--tower-line);
+  text-align: center;
+}
+.benchmark-dialog .tower-table td[data-metric="comparisons"] {
+  border-left: 1px solid var(--tower-line);
+}
 .benchmark-dialog button:disabled { opacity: .55; cursor: wait; }
 
 .tower-trace {

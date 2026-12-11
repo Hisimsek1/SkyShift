@@ -7,7 +7,6 @@ export function connectBenchmark(panel) {
   const size = form.elements.size;
   const start = form.querySelector("button");
   const status = dialog.querySelector(".benchmark-status");
-  const results = new Map();
   let running = false;
 
   panel.querySelector(".tower-benchmark").addEventListener("click", () => dialog.showModal());
@@ -24,15 +23,14 @@ export function connectBenchmark(panel) {
       const response = await fetch("./api/benchmark?" + new URLSearchParams({ size: count }));
       if (!response.ok) throw new Error("Benchmark request failed");
       const data = await response.json();
-      results.set(count, data);
-      for (const [sampleSize, sample] of results) {
-        for (const [method, values] of Object.entries(sample.results)) {
-          const row = dialog.querySelector(`[data-size="${sampleSize}"][data-method="${method}"]`);
-          row.cells[2].textContent = integer.format(values.comparisons);
-          row.cells[3].textContent = decimal.format(values.milliseconds) + " ms";
-        }
+      const row = dialog.querySelector(`[data-size="${count}"]`);
+      for (const [method, values] of Object.entries(data.results)) {
+        row.querySelector(`[data-method="${method}"][data-metric="comparisons"]`).textContent =
+          integer.format(values.comparisons);
+        row.querySelector(`[data-method="${method}"][data-metric="time"]`).textContent =
+          decimal.format(values.milliseconds) + " ms";
       }
-      status.textContent = `${integer.format(count)} uçuşta iki yapı da aynı pist sırasını üretti.`;
+      status.textContent = `${integer.format(count)} uçuşta üç yapı da aynı pist sırasını üretti.`;
     } catch {
       status.textContent = "Ölçüm tamamlanamadı. Tekrar çalıştırabilirsin.";
     } finally {
