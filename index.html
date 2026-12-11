@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0b">
+  <title>SkyShift — Havalimanı Pist Simülatörü</title>
+  <link rel="stylesheet" href="css/hero.css">
+  <script src="js/hero.js" defer></script>
+</head>
+<body>
+  <main class="hero" aria-labelledby="hero-title">
+    <header class="hero-header">
+      <span class="wordmark">SKY<span>SHIFT</span></span>
+    </header>
+
+    <div class="hero-copy">
+      <p class="hero-kicker">Havalimanı pist simülatörü</p>
+      <h1 id="hero-title" aria-label="SkyShift">
+        <span class="hero-title-line" aria-hidden="true">SKY</span>
+        <span class="hero-title-line" aria-hidden="true">SHIF<span class="plane-letter"></span></span>
+      </h1>
+      <p class="hero-description">İniş ve kalkış talepleri, değişen önceliklerle aynı pistte buluşur.</p>
+    </div>
+
+    <figure class="hero-scene" aria-label="Tek pist çevresinde katmanlı uçuş rotaları">
+      <canvas id="approach-scene" aria-hidden="true"></canvas>
+      <figcaption class="scene-key"><span></span>Yaklaşma rotaları</figcaption>
+    </figure>
+  </main>
+</body>
+</html>
