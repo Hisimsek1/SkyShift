@@ -133,7 +133,5 @@ Python testleri pistin ayrılmasını, strateji değişikliklerini, öncelik gü
 
 - A320 modeli, Andres Morfin / amvlab tarafından sağlanmıştır. [aircraft-models](https://github.com/amvlab/aircraft-models) deposundaki model [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamındadır. Dosya korunur, kaplama renkleri sahnede değiştirilir.
 - Asfalt dokuları [Poly Haven Asphalt 01](https://polyhaven.com/a/asphalt_01) kaynağından, CC0 kapsamındadır.
-- Kokpit ve kule iç mekân görselleri OpenAI ImageGen ile üretilmiştir.
-- Ayrıntılı kaynak ve değişiklik bilgileri `assets/` altındaki `CREDITS.txt` dosyalarında bulunur.
 
 SkyShift, veri yapılarının davranışlarını incelemek için hazırlanmış eğitim amaçlı bir simülasyondur.
